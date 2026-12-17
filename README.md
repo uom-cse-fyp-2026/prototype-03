@@ -59,7 +59,7 @@ bash ./nm llm-multi plan --profile quick --threads 8
 bash ./nm llm-multi quick --threads 8 --results results/quick
 ```
 
-Inspect `results/quick/k-search.json`, `summary.md`, and the logged CPU activity before starting the full run. An infeasible calibration writes its status to `k-search.json` and stops. Rerun with the same flags and directory to resume compatible work.
+Inspect `results/quick/k-search.json`, `summary.md`, and the logged CPU activity before starting the full run. An infeasible calibration writes its status to `k-search.json` and stops. Rerun with the same flags and directory to resume compatible work. If a dependency download is interrupted, the installer retries using the local pip cache. Rerunning the command also reuses the existing build, checkpoint cache, and completed assets.
 
 ### 4. Calibrate, evaluate, and report
 

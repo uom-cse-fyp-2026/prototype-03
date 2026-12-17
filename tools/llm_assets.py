@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -154,6 +155,27 @@ def source_tree():
     return target
 
 
+def install_packages(python, *requirements):
+    command = list(map(str, [python, "-m", "pip", "install", "--disable-pip-version-check", *requirements]))
+    transient_errors = ("BrokenPipeError", "ProtocolError:", "ReadTimeoutError", "ConnectionResetError",
+                        "ConnectionAbortedError", "RemoteDisconnected")
+    for attempt in range(1, 4):
+        log("+ " + " ".join(command))
+        interrupted = False
+        with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, errors="replace") as installer:
+            for line in installer.stdout:
+                sys.stderr.write(line)
+                interrupted |= any(error in line for error in transient_errors)
+            status = installer.wait()
+        if status == 0:
+            return
+        if not interrupted or attempt == 3:
+            raise subprocess.CalledProcessError(status, command)
+        log(f"Package download interrupted. Retrying install ({attempt + 1}/3) using the existing pip cache.")
+        time.sleep(attempt)
+
+
 def model_python(convert=False):
     flavor = "convert" if convert else "fetch"
     requirements_key = CATALOG["llama_cpp"][:12] if convert else "hub036"
@@ -162,16 +184,14 @@ def model_python(convert=False):
     with locked(environment / "install.lock"):
         if not (environment / ".nm-ready").is_file() or not python.is_file():
             run([sys.executable, "-m", "venv", environment])
-            command = [python, "-m", "pip", "install", "--disable-pip-version-check"]
-            command.append("huggingface-hub==0.36.0")
+            requirements = ["huggingface-hub==0.36.0"]
             if convert:
                 source = source_tree()
                 torch = "torch==2.11.0" if sys.version_info < (3, 15) else "torch==2.15.0"
-                run([python, "-m", "pip", "install", "--disable-pip-version-check",
-                     "--index-url", "https://download.pytorch.org/whl/cpu", torch], stdout=sys.stderr)
-                command.extend(["-r", source / "requirements/requirements-convert_hf_to_gguf.txt",
-                                "safetensors==0.7.0", "pyyaml==6.0.3", "tqdm==4.67.3"])
-            run(command, stdout=sys.stderr)
+                install_packages(python, "--index-url", "https://download.pytorch.org/whl/cpu", torch)
+                requirements.extend(["-r", source / "requirements/requirements-convert_hf_to_gguf.txt",
+                                     "safetensors==0.7.0", "pyyaml==6.0.3", "tqdm==4.67.3"])
+            install_packages(python, *requirements)
             (environment / ".nm-ready").touch()
     return python
 

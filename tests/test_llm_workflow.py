@@ -47,6 +47,29 @@ class CPUPreflight(unittest.TestCase):
             self.assertEqual(cpu_preflight.verify_hardware(), "guest CPU inventory")
 
 
+class AssetInstallation(unittest.TestCase):
+    def test_pip_retries_interrupted_downloads_with_the_same_arguments(self):
+        interrupted = SimpleNamespace(stdout=["ProtocolError: BrokenPipeError(32, 'Broken pipe')\n"],
+                                      wait=lambda: 2)
+        success = SimpleNamespace(stdout=["Successfully installed fixture-package\n"], wait=lambda: 0)
+        with patch.object(assets.subprocess, "Popen", side_effect=map(contextlib.nullcontext, [interrupted, success])) as pip, \
+                patch.object(assets.time, "sleep") as sleep, contextlib.redirect_stderr(io.StringIO()) as output:
+            assets.install_packages("python", "fixture-package==1.0")
+        self.assertEqual(pip.call_count, 2)
+        self.assertEqual(pip.call_args_list[0], pip.call_args_list[1])
+        sleep.assert_called_once_with(1)
+        self.assertIn("Broken pipe", output.getvalue())
+        self.assertIn("Retrying install (2/3)", output.getvalue())
+
+    def test_pip_preserves_non_network_failures_without_retrying(self):
+        failed = SimpleNamespace(stdout=["ERROR: No matching distribution found\n"], wait=lambda: 1)
+        with patch.object(assets.subprocess, "Popen", return_value=contextlib.nullcontext(failed)) as pip, \
+                contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(assets.subprocess.CalledProcessError):
+                assets.install_packages("python", "fixture-package==1.0")
+        pip.assert_called_once()
+
+
 class ModelSelection(unittest.TestCase):
     def test_build_publishes_prefetch_work_only_for_distinct_selected_models(self):
         for flags, expected in (
