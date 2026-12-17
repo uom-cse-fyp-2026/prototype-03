@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Check the VM CPU before the project Python and native runner are installed."""
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+def verify_hardware():
+    if sys.platform != "linux" or os.uname().machine != "x86_64":
+        raise RuntimeError("Run native validation and experiments on the x86-64 Linux VM")
+    required = {"avx2", "fma", "f16c", "bmi2"}
+    allowed = set(os.sched_getaffinity(0))
+    flags = {}
+    for block in Path("/proc/cpuinfo").read_text(encoding="utf-8").split("\n\n"):
+        info = {key.strip(): value.strip() for line in block.splitlines() if ":" in line
+                for key, value in [line.split(":", 1)]}
+        if "processor" in info:
+            flags[int(info["processor"])] = set(info.get("flags", "").split())
+    missing = {cpu: sorted(required - flags.get(cpu, set())) for cpu in sorted(allowed)
+               if required - flags.get(cpu, set())}
+    if missing:
+        details = "; ".join(f"CPU {cpu}: {', '.join(isa)}" for cpu, isa in missing.items())
+        raise RuntimeError(f"Required CPU instruction sets are missing from the Linux affinity mask ({details})")
+    return subprocess.check_output(["lscpu"], universal_newlines=True, env={**os.environ, "LC_ALL": "C"})
+
+
+def report():
+    print(verify_hardware(), flush=True)
+    root = Path(__file__).resolve().parents[1]
+    build = root / os.environ.get("NM_LLM_BUILD_DIR", "build/llm")
+    binary = build / "bin/nm-llm"
+    if binary.is_file():
+        subprocess.run([str(binary), "--check-cpu"], check=True)
+
+
+def main():
+    try:
+        report()
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

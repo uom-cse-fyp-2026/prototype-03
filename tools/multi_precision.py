@@ -19,6 +19,15 @@ import sys
 import tempfile
 import time
 
+from cpu_preflight import main as cpu_preflight, report as report_hardware, verify_hardware
+
+# System Python can run the preflight before it can import the experiment.
+if __name__ == "__main__":
+    if sys.argv[1:] == ["check-cpu"]:
+        raise SystemExit(cpu_preflight())
+    if sys.version_info < (3, 11):
+        raise SystemExit("Experiments need Python 3.11 or later. Run bash scripts/setup_toolchain.sh, then use bash ./nm.")
+
 from llm_assets import BINARY, BUILD, DEPS, MODELS, ROOT, WEIGHT_VARIANTS, atomic_json, locked, log, prepare, prepare_fp32, prepare_variants, sha_file
 from experiment_cpu import cpu_list, inventory, wait_for_allocation
 from llm_experiment import atomic_tsv, corpus, group_ops, identity, native, paired_interval, prompts, request
@@ -192,25 +201,6 @@ def policy_text(key, points, k, feature, budget):
     return "\n".join(lines) + "\n"
 
 
-def verify_hardware():
-    if sys.platform != "linux" or os.uname().machine != "x86_64":
-        raise RuntimeError("Run native validation and experiments on the x86-64 Linux VM")
-    required = {"avx2", "fma", "f16c", "bmi2"}
-    allowed = set(os.sched_getaffinity(0))
-    flags = {}
-    for block in Path("/proc/cpuinfo").read_text(encoding="utf-8").split("\n\n"):
-        info = {key.strip(): value.strip() for line in block.splitlines() if ":" in line
-                for key, value in [line.split(":", 1)]}
-        if "processor" in info:
-            flags[int(info["processor"])] = set(info.get("flags", "").split())
-    missing = {cpu: sorted(required - flags.get(cpu, set())) for cpu in sorted(allowed)
-               if required - flags.get(cpu, set())}
-    if missing:
-        details = "; ".join(f"CPU {cpu}: {', '.join(isa)}" for cpu, isa in missing.items())
-        raise RuntimeError(f"Required CPU instruction sets are missing from the Linux affinity mask ({details})")
-    return subprocess.check_output(["lscpu"], text=True, env={**os.environ, "LC_ALL": "C"})
-
-
 def validate():
     verify_hardware()
     subprocess.run([BINARY, "--check-cpu"], check=True)
@@ -280,7 +270,8 @@ def initialize(args):
                               "full_model_fp32": baseline["sha256"],
                               "variants": {name: info["sha256"] for name, info in variants["assets"].items()}})
     workflow_sources = [Path(__file__), *(ROOT / "tools" / name for name in
-                         ("llm_assets.py", "llm_experiment.py", "scored.py", "experiment_cpu.py", "multi_reporting.py")),
+                         ("llm_assets.py", "llm_experiment.py", "scored.py", "experiment_cpu.py", "multi_reporting.py",
+                          "cpu_preflight.py")),
                         *(path for path in (ROOT / "llm").iterdir() if path.is_file())]
     runtime.update(host=os.uname().nodename, kernel=os.uname().release, variant_id=args.variant_id,
                    affinity=args.cpus, policy_schema=3, mems_allowed=args.cpu_information["mems_allowed"],
@@ -1264,9 +1255,7 @@ def main():
         analyze(args.results)
         return
     if args.command == "check-cpu":
-        print(verify_hardware())
-        if BINARY.is_file():
-            subprocess.run([BINARY, "--check-cpu"], check=True)
+        report_hardware()
         return
     if args.command == "validate":
         validate()

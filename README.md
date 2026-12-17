@@ -16,8 +16,12 @@ sudo apt-get install -y git curl ca-certificates tar bzip2 tmux build-essential 
 git clone https://github.com/uom-cse-fyp-2026/prototype-03.git
 cd prototype-03
 lscpu
-python3 tools/multi_precision.py check-cpu
+python3 tools/cpu_preflight.py
 ```
+
+The preflight works with the system Python before setup. It is also available as
+`python3 tools/multi_precision.py check-cpu`. Build and experiment commands use
+the project Python 3.11 installed by setup.
 
 With `just` installed, use the existing job commands. Wait for each job to report success before starting the next step. `just status`, `just logs`, and `just attach` show progress.
 

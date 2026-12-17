@@ -14,11 +14,11 @@ setup:
 
 # Build the shared model runner in tmux; repeat --model to prefetch checkpoints.
 build *args:
-    @/usr/bin/python3 tools/jobs.py start llm-build "$@"
+    @source ./env.sh && "$NM_PYTHON" tools/jobs.py start llm-build "$@"
 
 # Launch the full experiment for exactly one model in tmux.
 run *args:
-    @/usr/bin/python3 tools/jobs.py start llm-run "$@"
+    @source ./env.sh && "$NM_PYTHON" tools/jobs.py start llm-run "$@"
 
 # Generate with one selected model and its frozen adaptive policy.
 generate *args:

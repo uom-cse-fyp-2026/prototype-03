@@ -4,6 +4,7 @@
 import contextlib
 import io
 import json
+import runpy
 from pathlib import Path
 from enum import IntEnum
 import sys
@@ -17,6 +18,33 @@ import llm_assets as assets
 import llm_experiment as experiment
 import multi_precision as multi
 import experiment_cpu as cpu
+import cpu_preflight
+
+
+class CPUPreflight(unittest.TestCase):
+    def test_preflight_entry_point_works_before_python_bootstrap(self):
+        script = multi.__file__
+        with patch.object(sys, "argv", [script, "check-cpu"]), \
+                patch.object(sys, "version_info", (3, 6)), \
+                patch.object(cpu_preflight, "report") as report:
+            with self.assertRaises(SystemExit) as result:
+                runpy.run_path(script, run_name="__main__")
+        self.assertEqual(result.exception.code, 0)
+        report.assert_called_once_with()
+
+    def test_all_cpus_in_guest_affinity_need_the_required_flags(self):
+        cpuinfo = ("processor : 0\nflags : avx2 fma f16c bmi2\n\n"
+                   "processor : 1\nflags : avx2 fma f16c\n")
+        with patch.object(cpu_preflight.sys, "platform", "linux"), \
+                patch.object(cpu_preflight.os, "uname", return_value=SimpleNamespace(machine="x86_64"), create=True), \
+                patch.object(cpu_preflight.os, "sched_getaffinity", return_value={0, 1}, create=True) as affinity, \
+                patch.object(cpu_preflight.Path, "read_text", return_value=cpuinfo), \
+                patch.object(cpu_preflight.subprocess, "check_output", return_value="guest CPU inventory") as lscpu:
+            with self.assertRaisesRegex(RuntimeError, "CPU 1: bmi2"):
+                cpu_preflight.verify_hardware()
+            lscpu.assert_not_called()
+            affinity.return_value = {0}
+            self.assertEqual(cpu_preflight.verify_hardware(), "guest CPU inventory")
 
 
 class ModelSelection(unittest.TestCase):

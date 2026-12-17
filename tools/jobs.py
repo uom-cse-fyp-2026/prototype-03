@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Project-specific tmux jobs. Uses Ubuntu's Python 3.8 even before setup."""
+"""Project-specific tmux jobs. Runs with the system Python before setup."""
 import argparse
 import datetime
 import fcntl
@@ -42,7 +42,7 @@ def tmux(*args, check=True, capture=False):
         raise RuntimeError("Install tmux on the VM: sudo apt-get install tmux")
     return subprocess.run(["tmux", "-L", SOCKET, "-f", "/dev/null", *map(str, args)], check=check,
                           stdout=subprocess.PIPE if capture else None,
-                          stderr=subprocess.PIPE if capture else None, text=True)
+                          stderr=subprocess.PIPE if capture else None, universal_newlines=True)
 
 
 def session_exists(name):
@@ -345,7 +345,8 @@ def main():
     if sys.platform != "linux":
         raise RuntimeError("The job runner is intended for the Ubuntu VM only.")
     parser = argparse.ArgumentParser(description=__doc__)
-    subs = parser.add_subparsers(dest="command", required=True)
+    subs = parser.add_subparsers(dest="command")
+    subs.required = True
     start_parser = subs.add_parser("start")
     start_parser.add_argument("--detach", action="store_true")
     start_parser.add_argument("task", choices=sorted(ALLOWED))

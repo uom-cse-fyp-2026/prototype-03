@@ -42,6 +42,8 @@ def main():
     guard()
     if command == "setup":
         os.execvp("bash", ["bash", str(ROOT / "scripts/setup_toolchain.sh"), *args])
+    if command == "llm-multi" and args == ["check-cpu"]:
+        os.execv(sys.executable, [sys.executable, str(ROOT / "tools/cpu_preflight.py")])
     if command not in TOOLS:
         raise ValueError(f"Unknown Prototype 03 command: {command}")
     if sys.version_info < (3, 11):
