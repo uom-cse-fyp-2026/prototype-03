@@ -97,6 +97,18 @@ def request(case, text, task="trace", condition="idle", prefix=0, tokens=16):
     return case, task, condition, prefix, tokens, text.encode("utf-8").hex()
 
 
+def verify_selective_repack_log(path, layers):
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    raw_marker = "NeuroMinds raw FFN buffer: "
+    repack_marker = "repack: repack tensor "
+    raw = {line.split(raw_marker, 1)[1].strip() for line in lines if raw_marker in line}
+    repacked = {line.split(repack_marker, 1)[1].split()[0] for line in lines if repack_marker in line}
+    expected = {f"blk.{layer}.ffn_{p}.weight" for layer in layers for p in ("up", "gate")}
+    if raw != expected or raw & repacked or not repacked:
+        raise RuntimeError("Selective repack layout verification failed: expected all raw FFN weights and repacking only elsewhere")
+    return len(raw), len(repacked)
+
+
 def native(args, directory, label, model_path, mode, requests, *, layers=None, stress="clean", policy=None,
            scored_policy=None, extra=()):
     directory.mkdir(parents=True, exist_ok=True)
@@ -148,6 +160,8 @@ def native(args, directory, label, model_path, mode, requests, *, layers=None, s
                     activity_path.is_file() and
                     json.loads(activity_path.read_text(encoding="utf-8"))["attempts"][-1]["accepted"] and
                     sha_file(output) == trace_digest)):
+                if "--selective-repack" in extra:
+                    verify_selective_repack_log(directory / f"{label}.log", layers)
                 return read_traces(output)
         log(f"{args.model} {label} ({len(requests)} requests)")
         with pending.open("w", encoding="utf-8") as stream, (directory / f"{label}.log").open("w") as errors:
@@ -159,6 +173,8 @@ def native(args, directory, label, model_path, mode, requests, *, layers=None, s
         if result.returncode:
             details = (directory / f"{label}.log").read_text(encoding="utf-8", errors="replace").splitlines()
             raise RuntimeError(f"Native run {label} failed ({result.returncode})\n" + "\n".join(details[-12:]))
+        if "--selective-repack" in extra:
+            verify_selective_repack_log(directory / f"{label}.log", layers)
         parsed = read_traces(pending)
         expected_results = sum(64 if item[1] == "corpus" else int(item[1][7:]) if item[1].startswith("corpus-")
                                else 1 for item in requests)

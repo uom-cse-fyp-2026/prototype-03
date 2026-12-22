@@ -125,6 +125,21 @@ def install_hook(source):
         tmp = up ? build_lora_mm(up, cur) : cur;
     }""", 1).replace(gate, "                    cur = nm_gate ? nm_gate : build_lora_mm(gate, cur);", 1)
     path.write_text('#include "inspector.hpp"\n' + before + after, encoding="utf-8")
+    # CPU overrides in this pinned upstream version normally *still* consider
+    # extra (repacked) CPU buffers. Reserve one explicit regex for our custom
+    # FFN graph so only these weights are forced to ordinary CPU storage.
+    loader = source / "src/llama-model-loader.cpp"
+    text = loader.read_text(encoding="utf-8")
+    old = "if (overrides->buft == ggml_backend_cpu_buffer_type()) {"
+    replacement = r'''if (overrides->buft == ggml_backend_cpu_buffer_type() &&
+                        std::string(overrides->pattern) == R"nm((?:^blk\.[0-9]+\.ffn_(?:up|gate)\.weight$))nm") {
+                        buft = overrides->buft;
+                        LLAMA_LOG_INFO("NeuroMinds raw FFN buffer: %s\n", tensor_name.c_str());
+                    } else if (overrides->buft == ggml_backend_cpu_buffer_type()) {'''
+    if text.count(old) != 1:
+        raise RuntimeError("Pinned llama.cpp tensor buffer override contract changed")
+    loader.write_text(text.replace(old, replacement, 1), encoding="utf-8")
+
 
 
 def source_tree():

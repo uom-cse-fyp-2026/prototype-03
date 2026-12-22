@@ -14,6 +14,7 @@ TOOLS = {"llm-build": ("llm_assets.py", "build"),
          "llm-generate": ("llm_experiment.py", "generate"),
          "llm-reference": ("llm_reference.py",),
          "llm-scored": ("scored.py",),
+         "llm-repack-ablation": ("repack_ablation.py",),
          "llm-multi": ("multi_precision.py",)}
 
 

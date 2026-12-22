@@ -27,10 +27,13 @@ struct Options {
     bool paired_audit;
     bool all_layers;
     bool anyprec = false;
+    bool native_only = false;
+    bool compiled_policy = false;
+    bool selective_repack = false;
 };
 
 void configure(const Options & options, const std::vector<int> & layers);
-void list_precisions(bool anyprec);
+void list_precisions(bool anyprec, bool native_only = false);
 void replay(const Options & options, const std::vector<int> & layers, const std::string & observations,
             const std::vector<int> & candidates, bool decisions);
 void begin_token(int token);

@@ -1,10 +1,15 @@
 #include "multi.hpp"
+#include "policy_selector.hpp"
+#ifdef NM_COMPILED_POLICY
+#include "generated_policy.hpp"
+#endif
 #include "anyprec.hpp"
 
 #include "inspector.hpp"
 #include "weight_variants.hpp"
 
 #include "ggml-cpu.h"
+#include "ggml-backend.h"
 #define GGML_COMMON_DECL_CPP
 #include "ggml-common.h"
 
@@ -51,8 +56,20 @@ const std::array<Precision, 21> ggml_precisions{{
     {"w4-a6", Weight::w4, Activation::a6},
 }};
 using Registry = std::vector<Precision>;
-constexpr int max_precisions = 29;
-Registry registry(bool anyprec) {
+using namespace policy;
+Registry registry(bool anyprec, bool native_only = false) {
+    if (native_only) {
+        if (anyprec) throw std::runtime_error("--native-only is incompatible with AnyPrecision");
+        Registry result;
+        for (const auto & precision : ggml_precisions) {
+            // Keep the mandatory FP32 reference and existing GGML integer dot
+            // kernels only. Retain the original registry order for tie-breaking.
+            if ((precision.weight == Weight::fp32 && precision.activation == Activation::fp32) ||
+                (precision.weight != Weight::fp32 && precision.activation == Activation::a8))
+                result.push_back(precision);
+        }
+        return result;
+    }
     if (!anyprec) return {ggml_precisions.begin(), ggml_precisions.end()};
     Registry result(ggml_precisions.begin(), ggml_precisions.begin() + 4);
     for (int bits = 3; bits <= 8; ++bits) {
@@ -65,7 +82,6 @@ Registry registry(bool anyprec) {
     result.push_back({"w4-a6", Weight::parent, Activation::a6, 4});
     return result;
 }
-constexpr int reference_id = 0;
 constexpr double norm_floor = 1e-12;
 
 std::size_t index(Layout layout) { return static_cast<std::size_t>(layout); }
@@ -203,113 +219,6 @@ struct Activations {
     }
 };
 
-struct Policy {
-    int samples = 0;
-    double low = 0, high = 0;
-    double weight_slope = 0, weight_intercept = 0;
-    double activation_slope = 0, activation_intercept = 0;
-    double joint_slope = 0, joint_intercept = 0, margin = 0;
-    double cost_us = 0, inspection_us = 0, prepare_us = 0, fallback_inspection_us = 0;
-
-    double joint_upper(double feature) const {
-        const double predicted = joint_slope * feature + joint_intercept;
-        return std::isfinite(predicted) ? std::max(0.0, predicted) + margin : predicted;
-    }
-};
-constexpr int min_samples = 16;
-using Policies = std::array<std::array<Policy, 2>, max_precisions>;
-
-using Mask = std::uint32_t;
-
-struct Decision {
-    int id = reference_id;
-    double predicted = 0;
-    bool fallback = true;
-    const char * reason = "no_eligible_candidate";
-    Mask calibrated = 0, eligible = 0;
-    Mask unloaded = 0, no_policy = 0, out_of_range = 0, error_budget = 0;
-    Mask impossible = 0, invalid_cost = 0;
-    double cost = -1;
-};
-static_assert(max_precisions <= 32);
-
-struct Eligibility {
-    Decision status;
-    Mask viable = 0;
-};
-
-Eligibility eligibility(const Policies & policies, const std::vector<bool> & available,
-                        int hardware, double budget) {
-    Eligibility result;
-    auto & status = result.status;
-    for (std::size_t i = 0; i < available.size(); ++i) {
-        const Mask bit = Mask{1} << i;
-        const auto & policy = policies[i][hardware];
-        if (policy.samples >= min_samples) status.calibrated |= bit;
-        if (!available[i]) { status.unloaded |= bit; continue; }
-        if (policy.samples < min_samples) { status.no_policy |= bit; continue; }
-        // max(0, affine(feature)) is monotone on the fitted interval. Use the
-        // smaller endpoint evaluation, retaining uncertain/nonfinite cells for runtime checking.
-        const auto low = policy.joint_upper(policy.low);
-        const auto high = policy.joint_upper(policy.high);
-        if (std::isfinite(low) && std::isfinite(high) && std::min(low, high) > budget) {
-            status.impossible |= bit;
-            continue;
-        }
-        result.viable |= bit;
-    }
-    return result;
-}
-
-bool needs_feature(const Eligibility & up, const Eligibility & gate) {
-    return ((up.viable | gate.viable) & ~(Mask{1} << reference_id)) != 0;
-}
-
-Decision select(const Policies & policies, const Eligibility & candidates, int hardware, double feature,
-                double budget, int k, double inspection_us = 0, int previous = -1,
-                double transition_us = 0) {
-    Decision best = candidates.status;
-    double best_score = -1;
-    Mask remaining = candidates.viable;
-    while (remaining) {
-        // Scan ascending registry order so equal scores retain the first choice.
-        const auto i = __builtin_ctz(remaining);
-        const Mask bit = Mask{1} << i;
-        remaining &= remaining - 1;
-        const auto & policy = policies[i][hardware];
-        if (!std::isfinite(feature) || feature < policy.low || feature > policy.high) {
-            best.out_of_range |= bit;
-            continue;
-        }
-        const auto error = policy.joint_upper(feature);
-        if (!std::isfinite(error) || error > budget) { best.error_budget |= bit; continue; }
-        const double cost = policy.cost_us + inspection_us +
-            (previous >= 0 && i != previous ? transition_us : 0);
-        if (!(cost > 0) || !std::isfinite(cost)) { best.invalid_cost |= bit; continue; }
-        const auto score = std::pow(1 - error, k) / cost;
-        if (!std::isfinite(score)) { best.invalid_cost |= bit; continue; }
-        best.eligible |= bit;
-        if (score > best_score) {
-            best.id = i;
-            best.predicted = error;
-            best.cost = cost;
-            best.fallback = false;
-            best.reason = "none";
-            best_score = score;
-        }
-    }
-    return best;
-}
-
-Decision fallback(const Eligibility & candidates, int hardware) {
-    Decision result = candidates.status;
-    if (hardware < 0 || hardware > 1)
-        result.reason = hardware == 2 ? "low_memory" : "hardware_unavailable";
-    else if (candidates.viable)
-        result.reason = "reference_only";
-    return result;
-}
-
 struct alignas(64) Stats {
     double dispatch_us = 0, kernel_us = 0;
     double reference = 0, weight_error = 0, activation_error = 0, joint_error = 0;
@@ -344,13 +253,16 @@ struct Layer {
     Decision choice[2]{};
     Policies policy[2]{};
     Eligibility candidates[2][2]{};
+#ifdef NM_COMPILED_POLICY
+    generated::Selector compiled[2][2]{};
+#endif
     std::array<const Matrix *, weight_count> weight[2]{};
     Activations x;
     std::array<Stats, max_workers> stats[2];
 };
 
 struct Runtime {
-    explicit Runtime(const Options & settings) : options(settings), precisions(registry(options.anyprec)),
+    explicit Runtime(const Options & settings) : options(settings), precisions(registry(options.anyprec, options.native_only)),
             available(precisions.size()) {
         if (precisions.size() > max_precisions) throw std::runtime_error("Precision registry too large");
     }
@@ -387,7 +299,8 @@ void read_policy(Runtime & next) {
     if (!std::getline(input, header)) throw std::runtime_error("Cannot read multi-precision calibration");
     std::istringstream fields(header);
     if (!(fields >> schema >> key >> next.k >> feature >> budget) || fields >> trailing ||
-        schema != (next.options.anyprec ? "nm-multi-v3-anyprec" : "nm-multi-v3") || key != next.options.policy_key || next.k < 1 || next.k > 1024 ||
+        schema != (next.options.native_only ? "nm-multi-v3-ggml-dot" :
+                   next.options.anyprec ? "nm-multi-v3-anyprec" : "nm-multi-v3") || key != next.options.policy_key || next.k < 1 || next.k > 1024 ||
         (feature != "peak_rms" && feature != "a8_residual") || budget != next.options.error_budget)
         throw std::runtime_error("Incompatible multi-precision calibration identity, k, feature or budget");
     next.use_residual = feature == "a8_residual";
@@ -431,6 +344,10 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
     const auto * raw = static_cast<const float *>(dst->src[0]->data);
     if (!layer.deployment_checked) {
         for (int p = 0; p < 2; ++p) {
+            const auto *tensor = dst->src[p + 1];
+            if (state.options.selective_repack && (!tensor->buffer ||
+                ggml_backend_buffer_get_type(tensor->buffer) != ggml_backend_cpu_buffer_type()))
+                invalid("selective repack requires ordinary CPU storage for every adaptive FFN weight");
             const auto weights = deployment_matrix(*dst->src[p + 1], width, state.options.rows);
             if (!weights.data || reinterpret_cast<std::uintptr_t>(weights.data) % GGML_MEM_ALIGN ||
                 !ggml_validate_row_data(weights.type, weights.data, weights.stride * weights.rows))
@@ -510,6 +427,10 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
         const auto & candidates = p == 0 ? up : gate;
         layer.choice[p] = !scored ? Decision{state.forced, 0, false, "none"} :
             !inspect ? fallback(candidates, layer.hardware) :
+#ifdef NM_COMPILED_POLICY
+            state.options.compiled_policy ? layer.compiled[p][layer.hardware](candidates,
+                layer.feature, inspection_cost(layer.policy[p], layer.hardware), layer.previous[p], layer.transition_cost[p]) :
+#endif
             select(layer.policy[p], candidates, layer.hardware, layer.feature, state.options.error_budget,
                    state.k, inspection_cost(layer.policy[p], layer.hardware), layer.previous[p], layer.transition_cost[p]);
         const int id = layer.choice[p].id;
@@ -651,6 +572,13 @@ void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
 }  // namespace
 
 void configure(const Options & options, const std::vector<int> & layers) {
+    if (options.compiled_policy && options.mode != Mode::scored)
+        throw std::runtime_error("Compiled policy requires scored adaptive mode");
+#ifndef NM_COMPILED_POLICY
+    if (options.compiled_policy)
+        throw std::runtime_error("Build with NM_COMPILED_POLICY_FILE before using --compiled-policy");
+#endif
+
     if (layers.empty() || options.width <= 0 || options.width > max_width || options.width % QK_K ||
         options.rows <= 0 || !std::isfinite(options.error_budget) || options.error_budget < 0 ||
         options.error_budget > 1 || (options.paired_audit && !options.observe_error) ||
@@ -747,11 +675,32 @@ void configure(const Options & options, const std::vector<int> & layers) {
             }
         }
     }
+#ifdef NM_COMPILED_POLICY
+    if (options.compiled_policy) {
+        if (options.policy.empty() || generated::key != options.policy_key ||
+            generated::k != next->k || generated::budget != options.error_budget ||
+            generated::feature != (next->use_residual ? "a8_residual" : "peak_rms") ||
+            generated::names.size() != precisions.size())
+            throw std::runtime_error("Generated policy does not match frozen policy identity");
+        for (std::size_t i=0; i<precisions.size(); ++i)
+            if (generated::names[i] != precisions[i].name)
+                throw std::runtime_error("Generated precision registry mismatch");
+        for (auto & layer : next->layers) if (layer)
+            for (int p=0; p<2; ++p) for (int h=0; h<2; ++h) {
+                if (!generated::matches(layer->id, p, h, layer->policy[p]) ||
+                    (layer->candidates[p][h].viable & ~generated::retained(layer->id*4+p*2+h)))
+                    throw std::runtime_error("Generated policy row or candidate mask mismatch");
+                layer->compiled[p][h] = generated::bind(layer->id, p, h);
+                if (!layer->compiled[p][h]) throw std::runtime_error("Generated selector missing");
+            }
+        std::fprintf(stderr, "Verified and enabled AOT policy: %s\n", options.policy_key.c_str());
+    }
+#endif
     runtime = std::move(next);
 }
 
-void list_precisions(bool anyprec) {
-    for (const auto & p : registry(anyprec)) {
+void list_precisions(bool anyprec, bool native_only) {
+    for (const auto & p : registry(anyprec, native_only)) {
         const std::string format = p.bits ? "SNU-W" + std::to_string(p.bits) : ggml_type_name(weight_format(p.weight).type);
         std::printf("%s\t%s\t%s\t%s\n", p.name.c_str(), format.c_str(), layout_name(activation_layout(p)),
                     p.bits ? "Packed LUT FP32 dot" : integer_kernel(p) ? "GGML integer dot" : "MLIR FP32 dot");

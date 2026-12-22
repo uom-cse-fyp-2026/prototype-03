@@ -2,6 +2,7 @@
 #include "multi.hpp"
 #include "weight_variants.hpp"
 #include "llama.h"
+#include "ggml-backend.h"
 
 #include <algorithm>
 #include <array>
@@ -380,11 +381,13 @@ int main(int argc, char ** argv) {
             nm_llm::multi::verify();
             return 0;
         }
-        if ((argc == 2 || argc == 4) && std::string(argv[1]) == "--list-precisions") {
-            if (argc == 4 && (std::string(argv[2]) != "--weight-backend" ||
+        if ((argc == 2 || argc == 4 || argc == 6) && std::string(argv[1]) == "--list-precisions") {
+            if (argc >= 4 && (std::string(argv[2]) != "--weight-backend" ||
                 (std::string(argv[3]) != "ggml" && std::string(argv[3]) != "anyprec")))
                 throw std::runtime_error("Expected --weight-backend ggml or anyprec");
-            nm_llm::multi::list_precisions(argc == 4 && std::string(argv[3]) == "anyprec");
+            if (argc == 6 && (std::string(argv[4]) != "--native-only" || std::string(argv[5]) != "1"))
+                throw std::runtime_error("Expected --native-only 1");
+            nm_llm::multi::list_precisions(argc >= 4 && std::string(argv[3]) == "anyprec", argc == 6);
             return 0;
         }
         if (argc == 2 && std::string(argv[1]) == "--weight-layouts") {
@@ -398,6 +401,10 @@ int main(int argc, char ** argv) {
         }
         const auto backend = options.count("--weight-backend") ? options.at("--weight-backend") : "ggml";
         if (backend != "ggml" && backend != "anyprec") throw std::runtime_error("Unknown weight backend");
+        const auto profile = options.find("--native-only");
+        const bool native_only = profile != options.end();
+        if (native_only && (profile->second != "1" || backend != "ggml"))
+            throw std::runtime_error("--native-only 1 requires --weight-backend ggml");
         std::vector<int> layers;
         for (const auto & value : split(options.at("--layers"), ',')) layers.push_back(std::stoi(value));
         if (options.count("--multi-replay")) {
@@ -405,6 +412,7 @@ int main(int argc, char ** argv) {
             for (const auto & value : split(options.at("--candidates"), ',')) candidates.push_back(std::stoi(value));
             nm_llm::multi::Options settings{};
             settings.anyprec = backend == "anyprec";
+            settings.native_only = native_only;
             settings.policy = options.at("--multi-policy");
             settings.policy_key = options.at("--multi-policy-key");
             settings.error_budget = std::stod(options.at("--combined-error-budget"));
@@ -432,6 +440,23 @@ int main(int argc, char ** argv) {
                 throw std::runtime_error("All-layer mode requires every layer from 0 to " + std::to_string(depth - 1));
         }
         const auto mode = parse_mode(options.at("--mode"));
+        if (options["--compiled-policy"] == "1" && mode != Mode::multi_scored)
+            throw std::runtime_error("--compiled-policy requires multi-scored");
+        // The ablation changes only the stock CPU weight-buffer choice.
+        // Custom graph operations must still receive ordinary Q4_K bytes.
+        bool use_extra_bufts = mode == Mode::stock;
+        if (const auto opt = options.find("--stock-repack"); opt != options.end()) {
+            if (mode != Mode::stock || (opt->second != "0" && opt->second != "1"))
+                throw std::runtime_error("--stock-repack requires --mode stock and a value of 0 or 1");
+            use_extra_bufts = opt->second == "1";
+            std::fprintf(stderr, "NeuroMinds stock repack ablation: %s\n",
+                         use_extra_bufts ? "enabled" : "disabled");
+        }
+        const bool selective_repack = options["--selective-repack"] == "1";
+        if (selective_repack && (!native_only || !all_layers ||
+                (mode != Mode::multi_forced && mode != Mode::multi_probe && mode != Mode::multi_scored)))
+            throw std::runtime_error("--selective-repack requires native-only all-layer multi mode");
+        if (selective_repack) use_extra_bufts = true;
         auto cpus = pin_cpus(threads);
         const auto policy = read_policy(options["--policy"], layers);
         if ((mode == Mode::adaptive || mode == Mode::activation) && policy.empty())
@@ -458,13 +483,22 @@ int main(int argc, char ** argv) {
                 options["--multi-policy"], options["--multi-policy-key"], options.at("--stress"),
                 std::stoi(options.at("--width")), std::stoi(options.at("--ffn-width")), budget,
                 options.count("--combined-error-budget") ? std::stod(options.at("--combined-error-budget")) : .10,
-                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers, backend == "anyprec"}, layers);
+                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers, backend == "anyprec", native_only, options["--compiled-policy"] == "1", selective_repack}, layers);
         }
         llama_backend_init();
         auto params = llama_model_default_params();
         params.n_gpu_layers = 0;
         // Use ordinary CPU blocks for the custom operations. Both Q4_K variants read exactly these bytes.
-        params.use_extra_bufts = mode == Mode::stock;
+        params.use_extra_bufts = use_extra_bufts;
+        const llama_model_tensor_buft_override raw_ffn[] = {
+            {R"nm((?:^blk\.[0-9]+\.ffn_(?:up|gate)\.weight$))nm", ggml_backend_cpu_buffer_type()},
+            {nullptr, nullptr},
+        };
+        if (selective_repack) {
+            params.tensor_buft_overrides = raw_ffn;
+            std::fprintf(stderr, "NeuroMinds selective repack enabled; gate/up buffers must stay raw\n");
+        }
+
         std::unique_ptr<llama_model, decltype(&llama_model_free)> model(
             llama_model_load_from_file(options.at("--model").c_str(), params), llama_model_free);
         if (!model) throw std::runtime_error("Could not load selected GGUF model");

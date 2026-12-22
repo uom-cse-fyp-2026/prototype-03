@@ -257,6 +257,40 @@ def verify_multi(binary, source, deployment, folder, arch):
     native("multi-forced", ["--precision", "w5-a4"], "Unknown precision configuration")
     policy.write_text(header + policy_rows + policy_rows.splitlines(keepends=True)[0])
     native("multi-scored", [*variant_options, *flags, "--multi-policy-key", "fixture-machine"], "Duplicate")
+    # The registry, policy schema, replay row width, and emitted masks must
+    # agree on the restricted six paths. The legacy 21/29-path modes are unchanged.
+    native_flags = ["--native-only", "1"]
+    restricted = [line.split("\t")[0] for line in subprocess.check_output(
+        [binary, "--list-precisions", "--weight-backend", "ggml", *native_flags], text=True).splitlines()]
+    expected = ["wfp32-afp32", "w8-a8", "w4-a8", "w3-a8", "w6-a8", "w2-a8"]
+    assert restricted == expected
+    bad = subprocess.run([binary, "--list-precisions", "--weight-backend", "anyprec", *native_flags],
+                         capture_output=True, text=True)
+    assert bad.returncode and "incompatible" in bad.stderr
+    for name in restricted:
+        score, traces = native("multi-forced", [*variant_options, *native_flags, "--precision", name])
+        full_score, _ = native("multi-forced", [*variant_options, "--precision", name])
+        assert score == full_score
+        assert {row["precision"] for row in traces} == {name}
+    native("multi-forced", [*variant_options, *native_flags, "--precision", "w4-a4"],
+           "Unknown precision configuration")
+    # Provide the full six paths at every projection/hardware location, but
+    # make W4/A8 competitive and all nonreference rivals exceed the local budget.
+    restricted_policy = "nm-multi-v3-ggml-dot fixture-machine 1 peak_rms 0.1\n" + "".join(
+        f"0 {projection} {name} {hardware} 16 0 999 0 0 0 0 0 {error} 0 {cost} 0 0 0\n"
+        for projection in (0, 1) for hardware in (0, 1)
+        for name in restricted for error, cost in [
+            (0, 10) if name == "wfp32-afp32" else (.01, 1) if name == "w4-a8" else (.2, 1)])
+    policy.write_text(restricted_policy)
+    native("multi-scored", [*variant_options, *flags, *key], "calibration identity")
+    _, narrowed = native("multi-scored", [*variant_options, *native_flags, *flags, *key])
+    assert {r["precision"] for r in narrowed} <= set(restricted)
+    assert all(r["eligible_mask"] < 2**len(restricted) for r in narrowed)
+    packet = " ".join(["0 1"] * (2 * len(restricted)))
+    measurements.write_text(f"0 0 0 3 {packet}\n")
+    replay = subprocess.check_output([*replay_command, *native_flags], text=True)
+    assert {row.split("\t")[5] for row in replay.splitlines() if row.startswith("choice\t")} == {"w4-a8"}
+    print("Native-only six-path registry, forced-path parity, policy isolation, fallback and replay verified")
     print("qwen3: all 21 forced and paired-probe paths, legacy equality, variant loading and fallback verified")
     verify_anyprec(binary, folder, native, legacy_fp, replay_command, measurements, policy, flags, key)
 

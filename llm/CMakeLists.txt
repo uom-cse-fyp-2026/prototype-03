@@ -59,6 +59,22 @@ target_include_directories(nm_llm_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
   PRIVATE "${NM_LLAMA_SOURCE}/ggml/src")
 target_link_libraries(nm_llm_runtime PUBLIC ggml ggml-cpu Threads::Threads)
 target_compile_options(nm_llm_runtime PRIVATE -Wall -Wextra -Wpedantic)
+# Optional calibration-specific policy specialization (normal builds unchanged).
+set(NM_COMPILED_POLICY_FILE "" CACHE FILEPATH "Frozen multi-policy.txt to compile ahead of time")
+if(NM_COMPILED_POLICY_FILE)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(NM_GENERATED_POLICY "${CMAKE_CURRENT_BINARY_DIR}/generated_policy.hpp")
+  add_custom_command(OUTPUT "${NM_GENERATED_POLICY}"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/compile_policy.py"
+            "${NM_COMPILED_POLICY_FILE}" --output "${NM_GENERATED_POLICY}"
+            --manifest "${CMAKE_CURRENT_BINARY_DIR}/compiled_policy.json"
+    DEPENDS "${NM_COMPILED_POLICY_FILE}" "${CMAKE_CURRENT_SOURCE_DIR}/../tools/compile_policy.py"
+    VERBATIM)
+  target_sources(nm_llm_runtime PRIVATE "${NM_GENERATED_POLICY}")
+  target_include_directories(nm_llm_runtime PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+  target_compile_definitions(nm_llm_runtime PRIVATE NM_COMPILED_POLICY=1)
+endif()
+
 target_link_libraries(llama PRIVATE nm_llm_runtime)
 add_executable(nm-llm runner.cpp)
 target_link_libraries(nm-llm PRIVATE llama nm_llm_runtime)

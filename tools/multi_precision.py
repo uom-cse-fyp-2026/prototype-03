@@ -47,6 +47,7 @@ STRESSES = ("clean", "spike", "mixed")
 FULL_MODEL_BASELINES = ("bf16", "fp32")
 MIN_SAMPLES = 16
 REFERENCE = "wfp32-afp32"
+NATIVE_ONLY = (REFERENCE, "w8-a8", "w4-a8", "w3-a8", "w6-a8", "w2-a8")
 ERRORS = ("weight_error", "activation_error", "joint_error")
 WARMUP = "discarded-warmup"
 MIB = 1024 ** 2
@@ -118,8 +119,12 @@ def anyprec_memory(config):
     return memory
 
 
-def configurations(backend="ggml"):
-    rows = subprocess.check_output([BINARY, "--list-precisions", "--weight-backend", backend], text=True).splitlines()
+def configurations(backend="ggml", native_only=False):
+    if native_only and backend != "ggml":
+        raise ValueError("--native-only requires --weight-backend ggml")
+    flags = ["--native-only", "1"] if native_only else []
+    rows = subprocess.check_output([BINARY, "--list-precisions", "--weight-backend", backend, *flags],
+                                   text=True).splitlines()
     fields = ("weight_format", "activation_representation", "arithmetic")
     result = {}
     for row in rows:
@@ -127,6 +132,11 @@ def configurations(backend="ggml"):
         if name in result or len(description) != len(fields):
             raise ValueError("Invalid native precision registry")
         result[name] = dict(zip(fields, description))
+    if native_only:
+        if tuple(result) != NATIVE_ONLY or any(result[name]["arithmetic"] != "GGML integer dot"
+                                               for name in NATIVE_ONLY[1:]):
+            raise ValueError("Invalid native-only precision registry or executor")
+        return result
     if len(result) != (29 if backend == "anyprec" else 21) or REFERENCE not in result:
         raise ValueError(f"Incomplete native precision registry for {backend}")
     return result
@@ -207,8 +217,11 @@ def policy_point(errors, timing, feature="peak_rms", q8k_layout=False):
             "inspection_us": inspection, "fallback_inspection_us": min(inspection, fallback_inspection)}
 
 
-def policy_text(key, points, k, feature, budget, backend="ggml"):
-    schema = "nm-multi-v3-anyprec" if backend == "anyprec" else "nm-multi-v3"
+def policy_text(key, points, k, feature, budget, backend="ggml", native_only=False):
+    if native_only and backend != "ggml":
+        raise ValueError("Native-only policy requires GGML")
+    schema = ("nm-multi-v3-ggml-dot" if native_only else
+              "nm-multi-v3-anyprec" if backend == "anyprec" else "nm-multi-v3")
     lines = [f"{schema} {key} {k} {feature} {budget}"]
     for point in points:
         values = [point[k] for k in ("layer", "projection", "precision", "hardware", "samples", "low", "high")]
@@ -292,7 +305,7 @@ def initialize(args):
         memory = anyprec_memory(config)
     else:
         memory = weight_memory(config, weight_layouts())
-    args.configurations = configurations(args.weight_backend)
+    args.configurations = configurations(args.weight_backend, args.native_only)
     if args.command == "force" and args.precision not in args.configurations:
         raise ValueError(f"Unknown precision for {args.weight_backend}: {args.precision}")
     if (config.get("all_layers") and args.command in ("validate-model", "calibrate", "quick", "full", "benchmark") and
@@ -362,7 +375,9 @@ def initialize(args):
                           "cpu_preflight.py")),
                         *(path for path in (ROOT / "llm").iterdir() if path.is_file())]
     runtime.update(host=os.uname().nodename, kernel=os.uname().release, variant_id=args.variant_id,
-                   affinity=args.cpus, weight_backend=args.weight_backend, policy_schema=3, mems_allowed=args.cpu_information["mems_allowed"],
+                   affinity=args.cpus, weight_backend=args.weight_backend, policy_schema=3,
+                   precision_profile="ggml-dot" if args.native_only else "all",
+                   selective_repack=getattr(args,"selective_repack",False), mems_allowed=args.cpu_information["mems_allowed"],
                    cpu_topology={str(cpu): args.cpu_information["topology"][cpu] for cpu in args.cpus},
                    git_head=subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip(),
                    workflow_sha256={path.name: sha_file(path) for path in workflow_sources})
@@ -407,6 +422,10 @@ def native_options(args, precision=None):
     config = MODELS[args.model]
     options = ["--weight-backend", args.weight_backend, "--variant-dir", args.variants, "--variant-id", args.variant_id,
                "--ffn-width", config["intermediate"], "--variant-memory-mib", args.variant_memory_mib, *TRACE_OPTIONS]
+    if getattr(args, "native_only", False):
+        options += ["--native-only", 1]
+    if getattr(args, "selective_repack", False):
+        options += ["--selective-repack", 1]
     if precision:
         options += ["--precision", precision]
     return options
@@ -502,7 +521,7 @@ def prediction_metrics(rows, point, feature, budget):
 
 def replay_search(args, feature, points, datasets, directory):
     policy = directory / f"replay-{feature}.txt"
-    atomic_text(policy, policy_text(args.policy_key, points, KS[0], feature, args.combined_error_budget, args.weight_backend))
+    atomic_text(policy, policy_text(args.policy_key, points, KS[0], feature, args.combined_error_budget, args.weight_backend, getattr(args, "native_only", False)))
     observations = directory / f"replay-{feature}.tsv"
     with observations.open("w", encoding="ascii") as stream:
         scenario, previous = -1, None
@@ -525,8 +544,9 @@ def replay_search(args, feature, points, datasets, directory):
                         row.extend((errors[p], dispatch[p]))
                 stream.write("\t".join(map(str, row)) + "\n")
     layers = ",".join(map(str, MODELS[args.model]["projections"]))
+    flags = ["--native-only", 1] if getattr(args, "native_only", False) else []
     output = subprocess.check_output(list(map(str, [BINARY, "--multi-replay", observations, "--layers", layers,
-        "--weight-backend", args.weight_backend, "--multi-policy", policy, "--multi-policy-key", args.policy_key, "--combined-error-budget",
+        "--weight-backend", args.weight_backend, *flags, "--multi-policy", policy, "--multi-policy-key", args.policy_key, "--combined-error-budget",
         args.combined_error_budget, "--candidates", ",".join(map(str, KS))])), text=True)
     atomic_text(directory / f"search-{feature}.tsv", output)
     result = []
@@ -569,7 +589,7 @@ def frozen_policy(args):
     if (saved["key"] != args.policy_key or sha_file(path) != saved["native_policy_sha256"] or
             sha_file(search) != saved["search_sha256"] or path.read_text(encoding="ascii") !=
             policy_text(saved["native_key"], saved["rows"], saved["selected_k"], saved["feature"],
-                        args.combined_error_budget, args.weight_backend)):
+                        args.combined_error_budget, args.weight_backend, getattr(args, "native_only", False))):
         raise ValueError("Frozen policy identity or contents differ from the calibration artifacts")
     return saved
 
@@ -658,7 +678,7 @@ def calibrate(args):
         feature, k = candidate["feature"], candidate["k"]
         label = f"{feature}-k{k}"
         path = directory / f"candidate-{label}.txt"
-        atomic_text(path, policy_text(args.policy_key, grids[feature], k, feature, args.combined_error_budget, args.weight_backend))
+        atomic_text(path, policy_text(args.policy_key, grids[feature], k, feature, args.combined_error_budget, args.weight_backend, getattr(args, "native_only", False)))
         options = calibrated_options(args, path, args.policy_key)
         audit = {}
         for condition, (requests, reference) in workloads.items():
@@ -693,8 +713,8 @@ def calibrate(args):
         if lower > args.combined_error_budget:
             blocked.append({key: point[key] for key in ("layer", "projection", "precision", "hardware")})
     policy_path = args.results / "multi-policy.txt"
-    native_key = hashlib.sha256(policy_text(args.policy_key, points, k, feature, args.combined_error_budget, args.weight_backend).encode()).hexdigest()
-    atomic_text(policy_path, policy_text(native_key, points, k, feature, args.combined_error_budget, args.weight_backend))
+    native_key = hashlib.sha256(policy_text(args.policy_key, points, k, feature, args.combined_error_budget, args.weight_backend, getattr(args, "native_only", False)).encode()).hexdigest()
+    atomic_text(policy_path, policy_text(native_key, points, k, feature, args.combined_error_budget, args.weight_backend, getattr(args, "native_only", False)))
     atomic_json(args.results / "multi-policy.json", {"key": args.policy_key, "native_key": native_key,
                 "native_policy_sha256": sha_file(policy_path), "search_sha256": sha_file(search_path),
                 "selected_k": k, "feature": feature, "expected": expected, "rows": points,
@@ -1281,7 +1301,7 @@ def print_plan(args):
     profile = args.profile_settings
     fit, valid, evaluation = (profile[f"{key}_prompts"] for key in ("calibration", "validation", "evaluation"))
     tokens = profile["calibration_tokens"]
-    configurations = 29 if args.weight_backend == "anyprec" else 21
+    configurations = len(NATIVE_ONLY) if args.native_only else 29 if args.weight_backend == "anyprec" else 21
     calibration_conditions, fit_work = calibration_workloads(profile)
     calibration_decode = configurations * (len(fit_work) * fit + len(calibration_conditions) * len(STRESSES) * valid) * tokens
     conditions = profile["conditions"]
@@ -1319,6 +1339,10 @@ def parser():
     command.add_argument("--context", type=int, default=2048)
     command.add_argument("--weight-backend", choices=("ggml", "anyprec"), default="ggml",
                          help="GGML variants or a shared AnyPrecision W3–W8 parent")
+    command.add_argument("--native-only", action="store_true",
+                         help="restrict to five GGML integer dots (W8/W6/W4/W3/W2-A8) plus FP32 fallback")
+    command.add_argument("--selective-repack", action="store_true",
+                         help="experimental: preserve extra buffer repacking outside raw gate/up matrices")
     command.add_argument("--precision", help="candidate to run with the force command")
     command.add_argument("--condition", choices=("idle", "contended", "transition"), default="idle")
     command.add_argument("--combined-error-budget", type=float, default=.10)
@@ -1362,6 +1386,12 @@ def parser():
 
 def main():
     args = parser().parse_args()
+    if args.selective_repack and not args.native_only:
+        raise ValueError("--selective-repack requires --native-only and a fresh results directory")
+    if args.native_only and args.weight_backend != "ggml":
+        raise ValueError("--native-only is incompatible with AnyPrecision")
+    if args.native_only and args.reuse_idle_from is not None:
+        raise ValueError("--native-only requires a fresh independent calibration; idle import is not supported")
     if args.command in PROFILES:
         args.profile = args.command
     if args.command == "analyze":
