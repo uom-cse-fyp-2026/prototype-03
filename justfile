@@ -20,6 +20,34 @@ build *args:
 run *args:
     @source ./env.sh && "$NM_PYTHON" tools/jobs.py start llm-run "$@"
 
+# Bootstrap, build and test both backends, then run paired quick and full experiments.
+ap-all *args:
+    @/usr/bin/python3 tools/jobs.py start --detach ap-suite all "$@"
+
+# Set up the VM, build the runner and run offline checks without downloading a model.
+ap-setup:
+    @/usr/bin/python3 tools/jobs.py start --detach ap-suite setup
+
+# Run AnyPrecision checkpoint checks, calibration and the quick benchmark.
+ap-quick *args:
+    @/usr/bin/python3 tools/jobs.py start --detach ap-suite quick "$@"
+
+# Run the full AnyPrecision experiment, including full-profile checkpoint checks.
+ap-full *args:
+    @/usr/bin/python3 tools/jobs.py start --detach ap-suite full "$@"
+
+# Compare AnyPrecision and GGML on matched CPUs. Add --profile full for the full run.
+ap-compare *args:
+    @/usr/bin/python3 tools/jobs.py start --detach ap-suite compare "$@"
+
+# Print the estimated workload for one AnyPrecision profile.
+ap-plan *args:
+    @bash ./nm llm-multi plan --weight-backend anyprec "$@"
+
+# Run one AnyPrecision stage in tmux, e.g. just ap force --precision w5-a8.
+ap command *args:
+    @source ./env.sh && "$NM_PYTHON" tools/jobs.py start --detach llm-multi "$1" --weight-backend anyprec "${@:2}"
+
 # Generate with one selected model and its frozen adaptive policy.
 generate *args:
     @bash ./nm llm-generate "$@"

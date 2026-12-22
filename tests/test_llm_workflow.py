@@ -19,6 +19,46 @@ import llm_experiment as experiment
 import multi_precision as multi
 import experiment_cpu as cpu
 import cpu_preflight
+import anyprec_vm as vm
+
+
+class AnyPrecisionVM(unittest.TestCase):
+    def test_all_runs_serially_and_compares_matched_cpus(self):
+        calls = []
+
+        def record(command):
+            values = multi.parser().parse_args(list(map(str, command[3:])))
+            calls.append((values.command, values.profile, values.weight_backend))
+            self.assertTrue(values.allow_busy_cpus)
+            self.assertEqual(values.threads, 2)
+            self.assertEqual(values.cpu_list, "3,5" if values.weight_backend == "ggml" else None)
+            target = values.results
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "manifest.json").write_text(json.dumps({
+                "identity": {"affinity": [3, 5]}, "corpus_sha256": "same", "split_ids": {"fit": ["a"]}}))
+            (target / "summary.csv").write_text("mode,ppl\nmulti-scored,12\n")
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(vm, "setup") as setup, \
+                patch.object(assets, "run", side_effect=record), contextlib.redirect_stdout(io.StringIO()):
+            vm.main(["all", "--results", tmp, "--threads", "2", "--allow-busy-cpus"])
+            setup.assert_called_once_with()
+            self.assertEqual(calls, [
+                ("quick", "quick", "anyprec"), ("quick", "quick", "ggml"),
+                ("validate-model", "full", "anyprec"), ("full", "full", "anyprec"),
+                ("validate-model", "full", "ggml"), ("full", "full", "ggml")])
+            for profile in ("quick", "full"):
+                self.assertEqual((Path(tmp) / profile / "comparison.csv").read_text().splitlines(), [
+                    "weight_backend,mode,ppl", "anyprec,multi-scored,12", "ggml,multi-scored,12"])
+
+    def test_failed_stage_stops_suite(self):
+        with patch.object(assets, "run", side_effect=RuntimeError("failure")) as run, \
+                contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(RuntimeError, "failure"):
+            vm.main(["compare", "--profile", "full"])
+        run.assert_called_once()
+
+    def test_suite_rejects_backend_override(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            vm.options(["quick", "--weight-backend=ggml"])
 
 
 class CPUPreflight(unittest.TestCase):
@@ -255,6 +295,17 @@ class AllLayerModel(unittest.TestCase):
         self.assertEqual((recipe["hidden"], recipe["ffn"]), (1024, 3072))
         self.assertNotEqual(recipe, assets.variant_recipe("qwen3-4b", deployment))
 
+    def test_anyprec_parent_is_accounted_once(self):
+        self.assertEqual(multi.parser().parse_args(["quick"]).weight_backend, "ggml")
+        args = multi.parser().parse_args(["quick", "--weight-backend", "anyprec"])
+        self.assertEqual(args.weight_backend, "anyprec")
+        memory = multi.anyprec_memory(self.model)
+        self.assertEqual(set(memory["formats"]), {"wfp32", "parent"})
+        self.assertEqual(memory["formats"]["parent"]["payload_bytes"], 56 * 3072 * (1024 + 1008))
+        self.assertEqual(memory["additional_payload_bytes"], 672 * multi.MIB + 56 * 3072 * 2032)
+        self.assertEqual(memory["prefix_bytes_per_matrix"]["w5"], 3072 * (640 + 64))
+        self.assertTrue(multi.policy_text("key", [], 1, "peak_rms", .1, "anyprec").startswith("nm-multi-v3-anyprec "))
+
     def test_snapshot_checks_checkpoint_metadata_and_every_projection(self):
         model = {**self.model, "hidden": 8, "intermediate": 4}
         with tempfile.TemporaryDirectory() as directory, patch.dict(assets.MODELS, {"test-all": model}):
@@ -347,7 +398,7 @@ class DatasetIntegration(unittest.TestCase):
                                    seed=42, manifest={"corpus_sha256": "fixture"}, peak_memory_mib=None,
                                    min_phase_seconds=0, reference="bf16", fp32="fp32", deployment="q4",
                                    corpus="fixture", splits={"fit": [{"text": "warmup"}]}, configurations=registry,
-                                   variants="variants", variant_id="synthetic", variant_memory_mib=1536)
+                                   weight_backend="ggml", variants="variants", variant_id="synthetic", variant_memory_mib=1536)
             with patch.object(multi, "native", side_effect=run) as native:
                 values = multi.quality(args, ["stock", *registry, "multi-scored"], ["--detailed-trace", 1])
             self.assertEqual(native.call_count, 26)

@@ -4,11 +4,45 @@ The executor adapts the gate and up projections of all 28 transformer blocks dur
 
 The official checkpoint is Qwen/Qwen3-0.6B at revision `c1899de289a04d12100db370d81485cdf75e47ca`. It has 1024 hidden dimensions, 3072 FFN intermediate dimensions, 16 attention heads, 8 key/value heads, 128 dimensions per head, and tied BF16 token embeddings. Asset preparation checks the catalog against the pinned metadata and validates the Safetensors projection shapes and payload boundaries. [Official checkpoint configuration](https://huggingface.co/Qwen/Qwen3-0.6B/raw/c1899de289a04d12100db370d81485cdf75e47ca/config.json)
 
+## AnyPrecision weights
+
+The optional `--weight-backend anyprec` uses [anyprec-cpu at 5272c36](https://github.com/uom-cse-fyp-2026/anyprec-cpu/tree/5272c360f719e9b870ba409b2a50e93e840db596) from `feature/native-packed-cpu`. For automatic setup, use [the VM recipes](../README.md#run-both-backends-with-just). The manual steps below are an alternative after the native build. On Linux x86-64, use the existing sibling checkout at this revision or clone it once. Set `NM_ANYPREC_ROOT` if the checkout lives elsewhere. The first export requires its Python 3.11 CPU environment with the pilot dependency group and its pinned SNU-ARC submodule.
+
+```bash
+# From prototype-03. Skip the clone if this checkout already exists.
+git clone --branch feature/native-packed-cpu https://github.com/uom-cse-fyp-2026/anyprec-cpu.git ../anyprec-cpu
+export NM_ANYPREC_ROOT="$(realpath ../anyprec-cpu)"
+(
+    cd "$NM_ANYPREC_ROOT"
+    git checkout 5272c360f719e9b870ba409b2a50e93e840db596
+    git submodule update --init --recursive
+    test -f uv.lock || uv lock
+    uv sync --locked --group pilot
+)
+build/llm/bin/nm-llm --list-precisions --weight-backend anyprec
+bash ./nm llm-multi validate
+"$NM_ANYPREC_ROOT/.venv/bin/python" -B tests/test_anyprec_export.py
+bash ./nm llm-multi prepare --weight-backend anyprec --profile quick --threads 8
+bash ./nm llm-multi force --weight-backend anyprec --precision w5-a8 --threads 8 --results results/anyprec-w5
+bash ./nm llm-multi quick --weight-backend anyprec --threads 8 --results results/anyprec-quick
+```
+
+For a full experiment, use `--profile full --weight-backend anyprec` on both `calibrate` and `benchmark` with the same new results directory. Keep the same thread count and seed. The profile determines the fit prompts, so the quick and full profiles build separate parents. The GGML and AnyPrecision policy headers and variant identities are distinct.
+
+### How the parent is built and used
+
+- The exporter loads the prototype's pinned Safetensors checkpoint locally. For the default model this is Qwen3-0.6B. The separate Qwen3-0.6B-Base pilot weights are incompatible. The exporter uses the branch's `calibrate` routine to accumulate squared loss gradients for the selected gate and up matrices using only the fit prompts, capped at 128 tokens each. This offline stage needs RAM for the full FP32 model, gradients and intermediate activations.
+- The branch's `nested` and `write_matrix` routines fit W3 clusters, refine through W8, and check that the packed labels and tables round-trip. The pinned [SNU-ARC implementation](https://github.com/SNU-ARC/any-precision-llm/tree/a3257d02740cc5757c78673da534b0630ff3a4ea) and its MIT notice stay in the dependency. See [Park et al., ICML 2024](https://proceedings.mlr.press/v235/park24e.html) for the method.
+- `parent.gguf` stores each matrix's eight plane-major int32 bitmaps, flattened to `[8 * rows, width / 32]` in NumPy order, and six row-specific FP16 lookup tables. `wfp32.gguf` holds the original reference weights. The runner needs only these sidecars and the deployment GGUF for adaptive decode. No Python quantization runs in the decoder.
+- `llm/anyprec.hpp` adapts the scalar packed dot from the branch's `native/packed_linear.cpp` to GGML worker rows. W4 reads the first four planes and the W4 table. The inspector can change widths per layer, projection and token without rebuilding weights. The Q4_K deployment still supplies prefill, the stock baseline and the common clean trajectory for paired probes.
+- Each of W3, W4, W5, W6, W7 and W8 supports AFP32, ABF16, A8 and A4. W4 also supports A6. The four WFP32 paths remain available, including the fallback. Reduced-precision activations use the existing BF16 or Q8_K-based representations and are expanded to FP32 for the packed LUT dot. The original GGML configurations and memory table below apply to the default backend.
+- Across 56 matrices at 3072 by 1024, the eight label planes use 168 MiB and the tables use 165.375 MiB. With the 672 MiB reference the total resident sidecar payload is **1005.375 MiB**. A forced packed width also loads the shared parent once. `weight-memory.json` reports logical prefix sizes separately. These sizes do not measure traffic or process RSS.
+
 ## Run on the Linux VM
 
 Follow the [Prototype 03 README](../README.md) for CPU preflight, toolchain setup, native build, model preparation, tests, and experiments. Each experiment is keyed by the pinned model, model and variant hashes, runner and workflow source hashes, Git revision, corpus, prompt split, hardware allocation, monitoring thresholds, and profile. The policy schema and the calibration cost measurements are specific to the optimized inspector.
 
-The quick profile has four fitting prompts, four calibration-validation prompts and three held-out timing prompts. The full profile has 36 fitting prompts, 27 calibration-validation prompts and 45 held-out timing prompts, with five randomized prompt timing sessions per condition. Clean, spike and mixed versions of a prompt stay in the same split. The quick profile checks all 21 configurations and the fallback against the actual checkpoint before fitting. The standalone native suite uses synthetic decoder fixtures.
+The quick profile has four fitting prompts, four calibration-validation prompts and three held-out timing prompts. The full profile has 36 fitting prompts, 27 calibration-validation prompts and 45 held-out timing prompts, with five randomized prompt timing sessions per condition. Clean, spike and mixed versions of a prompt stay in the same split. The quick profile checks all configurations for the chosen backend and the fallback against the actual checkpoint before fitting. The standalone native suite uses synthetic decoder fixtures.
 
 ## Runtime decision flow
 
@@ -45,9 +79,9 @@ Both profiles default to idle and controlled contention. Add `--include-transiti
 
 ## Baselines and quality
 
-Stock llama.cpp and the 21 static precisions share workload, context, warm-up, thread count, affinity, and deployment assets with adaptive execution. Local errors are unavailable for stock. Static baselines are ranked on calibration-validation prompts before held-out runs. The held-out report also shows the strongest observed eligible static mode as a descriptive comparison. Each transition comparison keeps one static precision throughout the complete workload.
+Stock llama.cpp and the selected backend’s static precisions share workload, context, warm-up, thread count, affinity, and deployment assets with adaptive execution. Local errors are unavailable for stock. Static baselines are ranked on calibration-validation prompts before held-out runs. The held-out report also shows the strongest observed eligible static mode as a descriptive comparison. Each transition comparison keeps one static precision throughout the complete workload.
 
-WikiText-2 raw test is independent of the prompt suite. Each non-overlapping window uses a configurable unscored prefix and identical teacher-forced next-token targets in every mode. The quiet pass scores and times the 25 modes. The separate adaptive trace pass verifies each (window, token, layer, projection) key and compares the same token-window fingerprints. With the full defaults, each mode scores 4,096 tokens per condition and the adaptive trace contains 229,376 decisions per condition. The report uses `exp(total NLL / total scored tokens)` and shows changes relative to both full-model references.
+WikiText-2 raw test is independent of the prompt suite. Each non-overlapping window uses a configurable unscored prefix and identical teacher-forced next-token targets in every mode. The quiet pass scores and times all modes. The separate adaptive trace pass verifies each (window, token, layer, projection) key and compares the same token-window fingerprints. With the full defaults, each mode scores 4,096 tokens per condition and the adaptive trace contains 229,376 decisions per condition. The report uses `exp(total NLL / total scored tokens)` and shows changes relative to both full-model references.
 
 The BF16 GGUF is the pinned checkpoint converted with the upstream Qwen3 converter. Matrix weights use BF16; the converter preserves F32 tensors for operations such as normalization. The CPU BF16 dot path packs its input operand to BF16 and widens the two operands for FP32 arithmetic on the AVX2 build. The separate full-model FP32 artifact uses `--outtype f32` against the same checkpoint. Asset validation checks both tensor inventories, the actual GGUF types, and the bitwise equivalence of every F32 value to its corresponding BF16 value widened to FP32 or original F32 value. This preserves the precision present in the checkpoint. FP32 weight matrices use stock GGML F32 dot or matrix kernels with FP32 operands. Both reference modes use the same stock decoder path, backend normalization and attention, and F16 key and value caches. The `wfp32-afp32` static mode uses F32 only at the selected FFN projections in the Q4_K_M deployment.
 

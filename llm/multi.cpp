@@ -1,4 +1,5 @@
 #include "multi.hpp"
+#include "anyprec.hpp"
 
 #include "inspector.hpp"
 #include "weight_variants.hpp"
@@ -30,12 +31,13 @@ enum class Layout { raw, bf16, q8k, q8_0, a4k, a4_0, a6k, count };
 constexpr auto layout_count = static_cast<std::size_t>(Layout::count);
 
 struct Precision {
-    const char * name;
+    std::string name;
     Weight weight;
     Activation activation;
+    int bits = 0;
 };
 
-constexpr std::array<Precision, 21> precisions{{
+const std::array<Precision, 21> ggml_precisions{{
     {"wfp32-afp32", Weight::fp32, Activation::fp32}, {"wfp32-abf16", Weight::fp32, Activation::bf16},
     {"wfp32-a8", Weight::fp32, Activation::a8}, {"wfp32-a4", Weight::fp32, Activation::a4},
     {"w8-afp32", Weight::w8, Activation::fp32}, {"w8-abf16", Weight::w8, Activation::bf16},
@@ -48,12 +50,27 @@ constexpr std::array<Precision, 21> precisions{{
     {"w6-a8", Weight::w6, Activation::a8}, {"w2-a8", Weight::w2, Activation::a8},
     {"w4-a6", Weight::w4, Activation::a6},
 }};
+using Registry = std::vector<Precision>;
+constexpr int max_precisions = 29;
+Registry registry(bool anyprec) {
+    if (!anyprec) return {ggml_precisions.begin(), ggml_precisions.end()};
+    Registry result(ggml_precisions.begin(), ggml_precisions.begin() + 4);
+    for (int bits = 3; bits <= 8; ++bits) {
+        const auto prefix = "w" + std::to_string(bits) + "-";
+        result.push_back({prefix + "afp32", Weight::parent, Activation::fp32, bits});
+        result.push_back({prefix + "abf16", Weight::parent, Activation::bf16, bits});
+        result.push_back({prefix + "a8", Weight::parent, Activation::a8, bits});
+        result.push_back({prefix + "a4", Weight::parent, Activation::a4, bits});
+    }
+    result.push_back({"w4-a6", Weight::parent, Activation::a6, 4});
+    return result;
+}
 constexpr int reference_id = 0;
 constexpr double norm_floor = 1e-12;
 
 std::size_t index(Layout layout) { return static_cast<std::size_t>(layout); }
 
-int precision_id(const std::string & name) {
+int precision_id(const Registry & precisions, const std::string & name) {
     for (std::size_t i = 0; i < precisions.size(); ++i)
         if (name == precisions[i].name) return static_cast<int>(i);
     throw std::runtime_error("Unknown precision configuration " + name);
@@ -62,7 +79,7 @@ int precision_id(const std::string & name) {
 Layout activation_layout(const Precision & precision) {
     if (precision.activation == Activation::fp32) return Layout::raw;
     if (precision.activation == Activation::bf16) return Layout::bf16;
-    const auto type = weight_format(precision.weight).type;
+    const auto type = precision.bits ? GGML_TYPE_F32 : weight_format(precision.weight).type;
     // FP32 reference paths use K-sized activation blocks. Integer paths follow actual CPU traits.
     const auto dot_type = type == GGML_TYPE_F32 ? GGML_TYPE_Q8_K : ggml_get_type_traits_cpu(type)->vec_dot_type;
     if (dot_type == GGML_TYPE_Q8_0) {
@@ -90,7 +107,7 @@ double elapsed(Clock::time_point start) {
 }
 
 bool integer_kernel(const Precision & precision) {
-    return precision.weight != Weight::fp32 && precision.activation >= Activation::a8;
+    return !precision.bits && precision.weight != Weight::fp32 && precision.activation >= Activation::a8;
 }
 
 float scale(const float * input, int length, int low, int high) {
@@ -200,7 +217,7 @@ struct Policy {
     }
 };
 constexpr int min_samples = 16;
-using Policies = std::array<std::array<Policy, 2>, precisions.size()>;
+using Policies = std::array<std::array<Policy, 2>, max_precisions>;
 
 using Mask = std::uint32_t;
 
@@ -214,18 +231,18 @@ struct Decision {
     Mask impossible = 0, invalid_cost = 0;
     double cost = -1;
 };
-static_assert(precisions.size() <= 32);
+static_assert(max_precisions <= 32);
 
 struct Eligibility {
     Decision status;
     Mask viable = 0;
 };
 
-Eligibility eligibility(const Policies & policies, const std::array<bool, precisions.size()> & available,
+Eligibility eligibility(const Policies & policies, const std::vector<bool> & available,
                         int hardware, double budget) {
     Eligibility result;
     auto & status = result.status;
-    for (std::size_t i = 0; i < policies.size(); ++i) {
+    for (std::size_t i = 0; i < available.size(); ++i) {
         const Mask bit = Mask{1} << i;
         const auto & policy = policies[i][hardware];
         if (policy.samples >= min_samples) status.calibrated |= bit;
@@ -333,15 +350,20 @@ struct Layer {
 };
 
 struct Runtime {
+    explicit Runtime(const Options & settings) : options(settings), precisions(registry(options.anyprec)),
+            available(precisions.size()) {
+        if (precisions.size() > max_precisions) throw std::runtime_error("Precision registry too large");
+    }
     Options options;
+    const Registry precisions;
     int forced = reference_id, token = 0;
     int k = 0;
     bool use_residual = false;
     unsigned loaded_mask = 0;
     WeightRegistry weights;
     std::array<std::unique_ptr<Layer>, max_layers> layers;
-    std::array<bool, precisions.size()> available{};
-    std::array<Layout, precisions.size()> layout{};
+    std::vector<bool> available;
+    std::array<Layout, max_precisions> layout{};
     Policies inspection_fixture{};
     Eligibility inspection_candidates;
 };
@@ -365,7 +387,7 @@ void read_policy(Runtime & next) {
     if (!std::getline(input, header)) throw std::runtime_error("Cannot read multi-precision calibration");
     std::istringstream fields(header);
     if (!(fields >> schema >> key >> next.k >> feature >> budget) || fields >> trailing ||
-        schema != "nm-multi-v3" || key != next.options.policy_key || next.k < 1 || next.k > 1024 ||
+        schema != (next.options.anyprec ? "nm-multi-v3-anyprec" : "nm-multi-v3") || key != next.options.policy_key || next.k < 1 || next.k > 1024 ||
         (feature != "peak_rms" && feature != "a8_residual") || budget != next.options.error_budget)
         throw std::runtime_error("Incompatible multi-precision calibration identity, k, feature or budget");
     next.use_residual = feature == "a8_residual";
@@ -389,7 +411,7 @@ void read_policy(Runtime & next) {
                                  p.cost_us, p.inspection_us, p.prepare_us, p.fallback_inspection_us};
         if (!std::all_of(std::begin(values), std::end(values), [](double v) { return std::isfinite(v); }))
             throw std::runtime_error("Nonfinite multi-precision calibration");
-        auto & entry = next.layers[layer]->policy[projection][precision_id(precision)][hardware];
+        auto & entry = next.layers[layer]->policy[projection][precision_id(next.precisions, precision)][hardware];
         if (entry.samples) throw std::runtime_error("Duplicate multi-precision calibration row");
         entry = p;
     }
@@ -493,7 +515,7 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
         const int id = layer.choice[p].id;
         const auto layout = state.layout[id];
         ++uses[index(layout)];
-        expand[index(layout)] |= !integer_kernel(precisions[id]);
+        expand[index(layout)] |= !integer_kernel(state.precisions[id]);
         layer.transition[p] = layer.previous[p] >= 0 && layer.previous[p] != id;
         layer.previous_choice[p] = layer.previous[p];
         layer.previous[p] = id;
@@ -515,7 +537,9 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
     *static_cast<int32_t *>(dst->data) = 1;
 }
 
-float floating_dot(const Matrix & weights, ggml_to_float_t unpack, int64_t row, const float * x, float * scratch) {
+float floating_dot(const Matrix & weights, ggml_to_float_t unpack, int64_t row, const float * x, float * scratch,
+                   int bits = 0) {
+    if (bits) return anyprec_dot(weights, bits, row, x);
     const auto * data = weights.row(row);
     if (unpack) {
         unpack(data, scratch, weights.width);
@@ -536,7 +560,7 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
     const auto dispatch = Clock::now();
     const auto deployment = deployment_matrix(*dst->src[0], state.options.width, state.options.rows);
     const auto id = layer.choice[projection].id;
-    const auto & precision = precisions[id];
+    const auto & precision = state.precisions[id];
     const auto layout = state.layout[id];
     const auto & weights = precision.weight == Weight::w4 ? deployment :
         *layer.weight[projection][static_cast<std::size_t>(precision.weight)];
@@ -551,7 +575,7 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
     Stats stats;
     const bool integer = integer_kernel(precision);
     const auto dot = integer ? ggml_get_type_traits_cpu(weights.type)->vec_dot : nullptr;
-    const auto unpack = ggml_get_type_traits(weights.type)->to_float;
+    const auto unpack = precision.bits ? nullptr : ggml_get_type_traits(weights.type)->to_float;
     const auto * packed = integer ? layer.x.packed(layout) : nullptr;
     stats.dispatch_us = elapsed(dispatch);
     const auto start = Clock::now();
@@ -562,7 +586,7 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
             dot(weights.width, output + row, 0, weights.row(row), 0, packed, 0, 1);
     } else {
         for (auto row = first; row < last; ++row)
-            output[row] = floating_dot(weights, unpack, row, floating, scratch.data());
+            output[row] = floating_dot(weights, unpack, row, floating, scratch.data(), precision.bits);
     }
     for (auto row = first; row < last; ++row)
         if (!std::isfinite(output[row])) invalid("nonfinite projection output");
@@ -577,7 +601,7 @@ void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
     const auto & state = *runtime;
     const auto deployment = deployment_matrix(*dst->src[0], state.options.width, state.options.rows);
     const auto id = layer.choice[projection].id;
-    const auto & precision = precisions[id];
+    const auto & precision = state.precisions[id];
     const auto layout = state.layout[id];
     const auto & weights = precision.weight == Weight::w4 ? deployment :
         *layer.weight[projection][static_cast<std::size_t>(precision.weight)];
@@ -597,7 +621,7 @@ void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
         floating = decoded.data();
     }
     thread_local std::array<float, max_width> scratch;
-    const auto unpack = ggml_get_type_traits(weights.type)->to_float;
+    const auto unpack = precision.bits ? nullptr : ggml_get_type_traits(weights.type)->to_float;
     const auto unpack_deployment = ggml_get_type_traits(GGML_TYPE_Q4_K)->to_float;
     const bool reference_trajectory = probe || state.options.paired_audit;
     const bool forward_deployment = reference_trajectory &&
@@ -606,7 +630,7 @@ void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
         const double ref = precision.weight == Weight::fp32 && layout == Layout::raw ? joint_output[row] :
             floating_dot(fp32, nullptr, row, raw, scratch.data());
         const double weight = precision.weight == Weight::fp32 ? ref :
-            (layout == Layout::raw ? joint_output[row] : floating_dot(weights, unpack, row, raw, scratch.data()));
+            (layout == Layout::raw ? joint_output[row] : floating_dot(weights, unpack, row, raw, scratch.data(), precision.bits));
         const double activation = layout == Layout::raw ? ref : precision.weight == Weight::fp32 ?
             joint_output[row] : floating_dot(fp32, nullptr, row, floating, scratch.data());
         const double joint = double(joint_output[row]) - ref;
@@ -634,11 +658,10 @@ void configure(const Options & options, const std::vector<int> & layers) {
          (!stressed_input(options) || (options.stress != "spike" && options.stress != "mixed")))) {
         throw std::runtime_error("Invalid multi-precision dimensions, quality budget, k or stress");
     }
-    auto next = std::make_unique<Runtime>();
-    next->options = options;
+    auto next = std::make_unique<Runtime>(options);
+    const auto & precisions = next->precisions;
     if (options.mode == Mode::probe) {
-        std::array<bool, precisions.size()> available;
-        available.fill(true);
+        std::vector<bool> available(precisions.size(), true);
         for (std::size_t i = 0; i < precisions.size(); ++i) {
             auto & point = next->inspection_fixture[i][0];
             point.samples = min_samples;
@@ -649,7 +672,7 @@ void configure(const Options & options, const std::vector<int> & layers) {
         next->inspection_candidates = eligibility(next->inspection_fixture, available, 0, 1);
     }
     const bool scored = options.mode == Mode::scored;
-    if (!scored) next->forced = precision_id(options.precision);
+    if (!scored) next->forced = precision_id(precisions, options.precision);
     const auto forced_weight = precisions[next->forced].weight;
     const bool needs_reference = scored || options.mode == Mode::probe || options.observe_error;
     if (options.variant_id.empty() && (needs_reference || forced_weight != Weight::w4))
@@ -669,7 +692,8 @@ void configure(const Options & options, const std::vector<int> & layers) {
     loaded[static_cast<std::size_t>(Weight::w4)] = true;
     for (std::size_t i = 0; i < weight_count; ++i) {
         const auto weight = static_cast<Weight>(i);
-        if (weight == Weight::w4) continue;
+        if (weight == Weight::w4 || (weight != Weight::fp32 && options.anyprec != (weight == Weight::parent)))
+            continue;
         const bool required = (scored && options.all_layers) || (weight == Weight::fp32 && needs_reference) ||
                               (!scored && weight == forced_weight);
         bool calibrated = false;
@@ -705,6 +729,7 @@ void configure(const Options & options, const std::vector<int> & layers) {
         next->layout[i] = activation_layout(precision);
         next->available[i] = loaded[static_cast<std::size_t>(precision.weight)];
         if (next->available[i]) next->loaded_mask |= 1U << i;
+        if (precision.bits) continue;
         const auto type = weight_format(precision.weight).type;
         if ((type != GGML_TYPE_F32 && !ggml_get_type_traits(type)->to_float) ||
             (integer_kernel(precision) && !ggml_get_type_traits_cpu(type)->vec_dot)) {
@@ -725,23 +750,25 @@ void configure(const Options & options, const std::vector<int> & layers) {
     runtime = std::move(next);
 }
 
-void list_precisions() {
-    for (const auto & p : precisions)
-        std::printf("%s\t%s\t%s\t%s\n", p.name, ggml_type_name(weight_format(p.weight).type),
-                    layout_name(activation_layout(p)), integer_kernel(p) ? "GGML integer dot" : "MLIR FP32 dot");
+void list_precisions(bool anyprec) {
+    for (const auto & p : registry(anyprec)) {
+        const std::string format = p.bits ? "SNU-W" + std::to_string(p.bits) : ggml_type_name(weight_format(p.weight).type);
+        std::printf("%s\t%s\t%s\t%s\n", p.name.c_str(), format.c_str(), layout_name(activation_layout(p)),
+                    p.bits ? "Packed LUT FP32 dot" : integer_kernel(p) ? "GGML integer dot" : "MLIR FP32 dot");
+    }
 }
 
 void replay(const Options & options, const std::vector<int> & layers, const std::string & observations,
             const std::vector<int> & candidates, bool decisions) {
-    Runtime state;
-    state.options = options;
+    Runtime state(options);
+    const auto & precisions = state.precisions;
     for (int layer : layers) {
         if (layer < 0 || layer >= max_layers || state.layers[layer])
             throw std::runtime_error("Invalid replay layers");
         state.layers[layer] = std::make_unique<Layer>();
     }
     read_policy(state);
-    state.available.fill(true);
+    std::fill(state.available.begin(), state.available.end(), true);
     for (auto & layer : state.layers) if (layer)
         for (int p = 0; p < 2; ++p)
             for (int hardware = 0; hardware < 2; ++hardware)
@@ -776,7 +803,7 @@ void replay(const Options & options, const std::vector<int> & layers, const std:
             layer < 0 || layer >= max_layers || !state.layers[layer] ||
             hardware < 0 || hardware > 1 || !std::isfinite(feature) || feature < 0)
             throw std::runtime_error("Invalid replay observation");
-        double error[2][precisions.size()], dispatch[2][precisions.size()];
+        double error[2][max_precisions], dispatch[2][max_precisions];
         for (int p = 0; p < 2; ++p) {
             for (std::size_t i = 0; i < precisions.size(); ++i) {
                 if (!(input >> error[p][i] >> dispatch[p][i]) || !std::isfinite(error[p][i]) ||
@@ -813,8 +840,8 @@ void replay(const Options & options, const std::vector<int> & layers, const std:
                 trial.switches += switched;
                 if (decisions)
                     std::printf("choice\t%d\t%d\t%d\t%d\t%s\t%.17g\t%u\t%s\n", trial.k, scenario, layer, p,
-                                precisions[choice.id].name, choice.predicted, choice.eligible,
-                                previous < 0 ? "-" : precisions[previous].name);
+                                precisions[choice.id].name.c_str(), choice.predicted, choice.eligible,
+                                previous < 0 ? "-" : precisions[previous].name.c_str());
                 ids[p] = choice.id;
                 prepare[p] = point.prepare_us;
                 previous = choice.id;
@@ -884,6 +911,7 @@ std::size_t resident_variant_bytes() {
 }
 
 void report() {
+    const auto & precisions = runtime->precisions;
     const bool observed = runtime->options.mode == Mode::probe || runtime->options.observe_error;
     for (const auto & layer : runtime->layers) if (layer && layer->prepared) {
         for (int p = 0; p < 2; ++p) {
@@ -909,11 +937,11 @@ void report() {
             std::printf("mp\t%d\t%d\t%d\t%s\t%d\t%.17g\t%.17g\t%.17g\t%.17g\t%.9g\t%.9g\t%.9g\t%.9g\t%d\t%zu\t%d\t%.17g"
                         "\t%s\t%.9g\t%s\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%.17g\t%.9g\t%.9g\t%.9g\t%.9g\t%.9g"
                         "\t%.9g\t%u\t%u\t%.9g\n",
-                        runtime->token, layer->id, p, precisions[choice.id].name, layer->hardware, layer->peak_rms,
+                        runtime->token, layer->id, p, precisions[choice.id].name.c_str(), layer->hardware, layer->peak_rms,
                         error(sum.weight_error), error(sum.activation_error), error(sum.joint_error),
                         layer->prepare_us[p], layer->inspect_us * .5, sum.dispatch_us, sum.kernel_us,
                         layer->transition[p], runtime->weights.bytes(), choice.fallback, choice.predicted,
-                        previous < 0 ? "-" : precisions[previous].name, layer->feature_us * .5, choice.reason,
+                        previous < 0 ? "-" : precisions[previous].name.c_str(), layer->feature_us * .5, choice.reason,
                         runtime->loaded_mask, choice.calibrated, choice.eligible, choice.unloaded,
                         choice.no_policy, choice.out_of_range, choice.error_budget, layer->residual,
                         layer->residual_us * .5, layer->transition_cost[p],
@@ -984,7 +1012,7 @@ void verify() {
         original[i] = std::sin(i * .31f) + .001f * i;
         x[i] = std::cos(i * .19f) * (1 + i % 8);
     }
-    for (const auto & p : precisions) {
+    for (const auto & p : ggml_precisions) {
         const auto type = weight_format(p.weight).type;
         const auto & traits = *ggml_get_type_traits(type);
         const auto layout = activation_layout(p);
@@ -1013,7 +1041,7 @@ void verify() {
     }
 
     Policies policies{};
-    std::array<bool, precisions.size()> available{};
+    std::vector<bool> available(ggml_precisions.size());
     available[0] = available[1] = available[2] = true;
     for (int p = 0; p < 3; ++p) {
         policies[p][0].samples = min_samples;

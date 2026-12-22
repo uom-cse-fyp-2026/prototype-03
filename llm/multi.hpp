@@ -26,10 +26,11 @@ struct Options {
     bool observe_error;
     bool paired_audit;
     bool all_layers;
+    bool anyprec = false;
 };
 
 void configure(const Options & options, const std::vector<int> & layers);
-void list_precisions();
+void list_precisions(bool anyprec);
 void replay(const Options & options, const std::vector<int> & layers, const std::string & observations,
             const std::vector<int> & candidates, bool decisions);
 void begin_token(int token);

@@ -450,18 +450,50 @@ def variant_recipe(alias, deployment_manifest):
             "layers": config["projections"], "hidden": config["hidden"], "ffn": config["intermediate"]}
 
 
-def prepare_variants(alias, deployment_manifest, *, measure_preparation=False):
+ANYPREC_REVISION = "5272c360f719e9b870ba409b2a50e93e840db596"
+SNU_REVISION = "a3257d02740cc5757c78673da534b0630ff3a4ea"
+ANYPREC_EXPORT = ROOT / "tools/anyprec_export.py"
+
+
+def anyprec_root():
+    local = DEPS / "anyprec-cpu"
+    default = local if local.is_dir() else ROOT.parent / "anyprec-cpu"
+    return Path(os.environ.get("NM_ANYPREC_ROOT", default)).expanduser().resolve()
+
+
+def check_anyprec_source(repo):
+    for directory, revision in ((repo, ANYPREC_REVISION), (repo / "third_party/any-precision-llm", SNU_REVISION)):
+        if subprocess.check_output(["git", "-C", directory, "rev-parse", "HEAD"], text=True).strip() != revision:
+            raise ValueError(f"Expected {directory} at {revision}")
+
+
+def anyprec_command(source, snapshot, staging, key, alias, calibration):
+    repo = anyprec_root()
+    python = repo / ".venv/bin/python"
+    if not python.is_file():
+        raise FileNotFoundError(f"Missing anyprec-cpu pilot environment at {repo}. Run just ap-setup.")
+    check_anyprec_source(repo)
+    inputs = staging / "calibration.json"
+    atomic_json(inputs, calibration)
+    return [python, "-B", ANYPREC_EXPORT, repo, source, snapshot, staging, key, alias, inputs]
+
+
+def prepare_variants(alias, deployment_manifest, *, measure_preparation=False, anyprec=None):
     config = MODELS[alias]
     recipe = variant_recipe(alias, deployment_manifest)
+    if anyprec is not None:
+        recipe.update(backend="anyprec", anyprec_revision=ANYPREC_REVISION, snu_revision=SNU_REVISION,
+                      exporter_sha256=sha_file(ANYPREC_EXPORT), seed=anyprec["seed"], threads=anyprec["threads"],
+                      fit_ids=anyprec["ids"], fit_sha256=hashlib.sha256(json.dumps(anyprec["texts"]).encode()).hexdigest())
     key = hashlib.sha256(json.dumps(recipe, sort_keys=True).encode()).hexdigest()
     directory = DEPS / "llm-assets" / alias / f"variants-{key[:20]}"
     manifest_path = directory / "variants.json"
-    names = [f"{weight}.gguf" for weight in WEIGHT_VARIANTS]
+    names = [f"{weight}.gguf" for weight in (("wfp32", "parent") if anyprec is not None else WEIGHT_VARIANTS)]
     with locked(directory / "variants.lock"):
         cached = None
         if manifest_path.is_file():
             stored = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if (stored["recipe"] == recipe and set(stored["assets"]) == set(names) and
+            if (stored["recipe"] == recipe and stored["id"] == key and set(stored["assets"]) == set(names) and
                     all(valid_gguf(directory / name) and
                         (directory / name).stat().st_size == stored["assets"][name]["bytes"] and
                         (directory / name).stat().st_mtime_ns == stored["assets"][name]["mtime_ns"]
@@ -470,14 +502,14 @@ def prepare_variants(alias, deployment_manifest, *, measure_preparation=False):
         time_available = Path("/usr/bin/time").is_file()
         if cached and (not measure_preparation or not time_available or
                        all(cached.get("offline_preparation_peak_rss_bytes", {}).get(stage) is not None
-                           for stage in ("export", "pack"))):
+                           for stage in (("pack",) if anyprec is not None else ("export", "pack")))):
             return directory, cached
         snapshot = request_snapshot(alias)
         source = source_tree()
         with tempfile.TemporaryDirectory(dir=directory) as temporary:
             staging = Path(temporary)
             selected = staging / "original-f32.gguf"
-            stages = {
+            stages = {"pack": anyprec_command(source, snapshot, staging, key, alias, anyprec)} if anyprec is not None else {
                 "export": [model_python(convert=True), __file__, "_export-projections", alias, snapshot, selected, source],
                 "pack": [BINARY, "--pack-variants", selected, "--variant-dir", staging,
                          "--variant-id", key, "--layers", ",".join(map(str, config["projections"])),

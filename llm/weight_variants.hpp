@@ -14,7 +14,7 @@ namespace nm_llm::multi {
 constexpr int max_layers = 64;
 constexpr int max_width = 4096;
 
-enum class Weight { fp32, w8, w6, w4, w3, w2, count };
+enum class Weight { fp32, w8, w6, w4, w3, w2, parent, count };
 constexpr std::size_t weight_count = static_cast<std::size_t>(Weight::count);
 
 struct WeightFormat {
@@ -32,6 +32,7 @@ struct Matrix {
     int64_t rows = 0;
     std::size_t stride = 0;
     const void * data = nullptr;
+    const ggml_fp16_t * tables = nullptr;  // SNU parent only, concatenated in W3..W8 order
 
     const void * row(int64_t index) const {
         return static_cast<const unsigned char *>(data) + index * stride;
@@ -52,6 +53,7 @@ private:
     struct Entry {
         Matrix matrix;
         std::vector<unsigned char> storage;
+        std::vector<ggml_fp16_t> tables;
     };
     using LayerWeights = std::array<std::array<Entry, 2>, max_layers>;
     std::array<LayerWeights, weight_count> entries_{};

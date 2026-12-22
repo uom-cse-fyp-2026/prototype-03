@@ -76,7 +76,7 @@ class JobControlTests(unittest.TestCase):
                 self.assertEqual(first_positional[-1], "exec /bin/sleep 86400")
 
     def test_build_and_run_attach_from_an_interactive_terminal(self):
-        for task in ("llm-build", "llm-run"):
+        for task in ("llm-build", "llm-run", "ap-suite"):
             with self.subTest(task=task), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 with mock.patch.object(jobs, "ROOT", root), mock.patch.object(jobs, "CONTROL", root / ".nm"), \
@@ -87,7 +87,8 @@ class JobControlTests(unittest.TestCase):
                         mock.patch.dict(os.environ, {}, clear=True), contextlib.redirect_stdout(io.StringIO()):
                     with mock.patch.object(sys.stdin, "isatty", return_value=True), \
                             mock.patch.object(sys.stdout, "isatty", return_value=True):
-                        jobs.start(task, ["--model", "qwen3-4b"], False)
+                        args = ["compare", "--threads", "2"] if task == "ap-suite" else ["--model", "qwen3-4b"]
+                        jobs.start(task, args, False)
                     _, state = jobs.read_state()
                     attach.assert_called_once_with(state["id"])
                     self.assertEqual(state["task"], task)

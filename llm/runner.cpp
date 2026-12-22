@@ -380,8 +380,11 @@ int main(int argc, char ** argv) {
             nm_llm::multi::verify();
             return 0;
         }
-        if (argc == 2 && std::string(argv[1]) == "--list-precisions") {
-            nm_llm::multi::list_precisions();
+        if ((argc == 2 || argc == 4) && std::string(argv[1]) == "--list-precisions") {
+            if (argc == 4 && (std::string(argv[2]) != "--weight-backend" ||
+                (std::string(argv[3]) != "ggml" && std::string(argv[3]) != "anyprec")))
+                throw std::runtime_error("Expected --weight-backend ggml or anyprec");
+            nm_llm::multi::list_precisions(argc == 4 && std::string(argv[3]) == "anyprec");
             return 0;
         }
         if (argc == 2 && std::string(argv[1]) == "--weight-layouts") {
@@ -393,12 +396,15 @@ int main(int argc, char ** argv) {
             if (i + 1 == argc || !options.emplace(argv[i], argv[i + 1]).second)
                 throw std::runtime_error("Expected unique native argument/value pairs");
         }
+        const auto backend = options.count("--weight-backend") ? options.at("--weight-backend") : "ggml";
+        if (backend != "ggml" && backend != "anyprec") throw std::runtime_error("Unknown weight backend");
         std::vector<int> layers;
         for (const auto & value : split(options.at("--layers"), ',')) layers.push_back(std::stoi(value));
         if (options.count("--multi-replay")) {
             std::vector<int> candidates;
             for (const auto & value : split(options.at("--candidates"), ',')) candidates.push_back(std::stoi(value));
             nm_llm::multi::Options settings{};
+            settings.anyprec = backend == "anyprec";
             settings.policy = options.at("--multi-policy");
             settings.policy_key = options.at("--multi-policy-key");
             settings.error_budget = std::stod(options.at("--combined-error-budget"));
@@ -407,6 +413,7 @@ int main(int argc, char ** argv) {
             return 0;
         }
         if (options.count("--pack-variants")) {
+            if (backend == "anyprec") throw std::runtime_error("Use llm-multi prepare for AnyPrecision");
             nm_llm::configure(Mode::stock, {}, 1, {});
             nm_llm::multi::pack_variants(options.at("--pack-variants"), options.at("--variant-dir"),
                 options.at("--variant-id"), layers, std::stoi(options.at("--width")),
@@ -451,7 +458,7 @@ int main(int argc, char ** argv) {
                 options["--multi-policy"], options["--multi-policy-key"], options.at("--stress"),
                 std::stoi(options.at("--width")), std::stoi(options.at("--ffn-width")), budget,
                 options.count("--combined-error-budget") ? std::stod(options.at("--combined-error-budget")) : .10,
-                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers}, layers);
+                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers, backend == "anyprec"}, layers);
         }
         llama_backend_init();
         auto params = llama_model_default_params();

@@ -40,6 +40,8 @@ def main():
         doctor()
         return
     guard()
+    if command == "ap-suite":
+        os.execvp("bash", ["bash", str(ROOT / "scripts/anyprec_vm.sh"), *args])
     if command == "setup":
         os.execvp("bash", ["bash", str(ROOT / "scripts/setup_toolchain.sh"), *args])
     if command == "llm-multi" and args == ["check-cpu"]:

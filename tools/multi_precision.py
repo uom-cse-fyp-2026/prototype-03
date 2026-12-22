@@ -101,8 +101,23 @@ def weight_memory(config, layouts):
             "export_peak_temporary_payload_bytes": 2 * fp32["payload_bytes"]}
 
 
-def configurations():
-    rows = subprocess.check_output([BINARY, "--list-precisions"], text=True).splitlines()
+def anyprec_memory(config):
+    width, rows = config["hidden"], config["intermediate"]
+    if width % 32:
+        raise ValueError("AnyPrecision requires input widths divisible by 32")
+    # One byte of plane data per weight plus all six per-row FP16 tables.
+    table_bytes = sum(2 * (1 << bits) for bits in range(3, 9))
+    memory = weight_memory(config, {"wfp32": ("f32", 1, 4), "parent": ("snu-w3-w8", width, width + table_bytes)})
+    memory["prefix_bytes_per_matrix"] = {
+        f"w{bits}": rows * (bits * width // 8 + 2 * (1 << bits)) for bits in range(3, 9)}
+    # The offline CPU model and gradients are measured by GNU time when available.
+    memory["packing_peak_tensor_payload_bytes"] = None
+    memory["export_peak_temporary_payload_bytes"] = None
+    return memory
+
+
+def configurations(backend="ggml"):
+    rows = subprocess.check_output([BINARY, "--list-precisions", "--weight-backend", backend], text=True).splitlines()
     fields = ("weight_format", "activation_representation", "arithmetic")
     result = {}
     for row in rows:
@@ -110,8 +125,8 @@ def configurations():
         if name in result or len(description) != len(fields):
             raise ValueError("Invalid native precision registry")
         result[name] = dict(zip(fields, description))
-    if len(result) != 21 or REFERENCE not in result:
-        raise ValueError("Expected all 21 native precisions including the FP32 reference")
+    if len(result) != (29 if backend == "anyprec" else 21) or REFERENCE not in result:
+        raise ValueError(f"Incomplete native precision registry for {backend}")
     return result
 
 
@@ -190,8 +205,9 @@ def policy_point(errors, timing, feature="peak_rms", q8k_layout=False):
             "inspection_us": inspection, "fallback_inspection_us": min(inspection, fallback_inspection)}
 
 
-def policy_text(key, points, k, feature, budget):
-    lines = [f"nm-multi-v3 {key} {k} {feature} {budget}"]
+def policy_text(key, points, k, feature, budget, backend="ggml"):
+    schema = "nm-multi-v3-anyprec" if backend == "anyprec" else "nm-multi-v3"
+    lines = [f"{schema} {key} {k} {feature} {budget}"]
     for point in points:
         values = [point[k] for k in ("layer", "projection", "precision", "hardware", "samples", "low", "high")]
         for error in ERRORS:
@@ -210,19 +226,32 @@ def validate():
 def initialize(args):
     hardware = verify_hardware()
     config = MODELS[args.model]
-    memory = weight_memory(config, weight_layouts())
+    args.splits = prompt_splits(PROFILES[args.profile], args.seed)
+    anyprec = None
+    if args.weight_backend == "anyprec":
+        anyprec = {"seed": args.seed, "threads": args.threads,
+                   "ids": [row["id"] for row in args.splits["fit"]],
+                   "texts": [row["text"] for row in args.splits["fit"]]}
+        memory = anyprec_memory(config)
+    else:
+        memory = weight_memory(config, weight_layouts())
+    args.configurations = configurations(args.weight_backend)
+    if args.command == "force" and args.precision not in args.configurations:
+        raise ValueError(f"Unknown precision for {args.weight_backend}: {args.precision}")
     if (config.get("all_layers") and args.command in ("validate-model", "calibrate", "quick", "full", "benchmark") and
             memory["additional_payload_bytes"] > args.variant_memory_mib * MIB):
         needed = math.ceil(memory["additional_payload_bytes"] / MIB)
         raise ValueError(f"All-layer benchmarking needs a variant budget of at least {needed} MiB")
     args.reference, args.deployment, deployment = prepare(args.model)
     args.fp32, baseline = prepare_fp32(args.model, args.reference, deployment)
-    args.variants, variants = prepare_variants(args.model, deployment, measure_preparation=args.measure_preparation)
+    args.variants, variants = prepare_variants(args.model, deployment, measure_preparation=args.measure_preparation,
+                                               anyprec=anyprec)
     args.variant_id = variants["id"]
-    args.configurations = configurations()
     memory["variant_file_bytes"] = sum(item["bytes"] for item in variants["assets"].values())
     memory["packing_peak_staging_payload_bytes"] = (memory["formats"]["wfp32"]["payload_bytes"] +
                                                   memory["variant_file_bytes"])
+    if anyprec is not None:
+        memory["packing_peak_staging_payload_bytes"] = None
     for filename, item in variants["assets"].items():
         if item["bytes"] < memory["formats"][Path(filename).stem]["payload_bytes"]:
             raise ValueError(f"Packed variant {filename} is smaller than its calculated tensor payload")
@@ -263,18 +292,17 @@ def initialize(args):
     args.cpus, preflight = wait_for_allocation(args.cpu_information, args.cpu_settings, args.threads, requested)
     if args.allow_busy_cpus:
         log(f"Best-effort CPU timing on CPUs {', '.join(map(str, args.cpus))}. External load will be recorded.")
-    args.splits = prompt_splits(PROFILES[args.profile], args.seed)
     args.corpus = corpus(args)
     runtime = identity(args, {"deployment": deployment["assets"]["deployment-q4.gguf"]["sha256"],
                               "reference": deployment["assets"]["reference-bf16.gguf"]["sha256"],
                               "full_model_fp32": baseline["sha256"],
                               "variants": {name: info["sha256"] for name, info in variants["assets"].items()}})
     workflow_sources = [Path(__file__), *(ROOT / "tools" / name for name in
-                         ("llm_assets.py", "llm_experiment.py", "scored.py", "experiment_cpu.py", "multi_reporting.py",
+                         ("llm_assets.py", "anyprec_export.py", "llm_experiment.py", "scored.py", "experiment_cpu.py", "multi_reporting.py",
                           "cpu_preflight.py")),
                         *(path for path in (ROOT / "llm").iterdir() if path.is_file())]
     runtime.update(host=os.uname().nodename, kernel=os.uname().release, variant_id=args.variant_id,
-                   affinity=args.cpus, policy_schema=3, mems_allowed=args.cpu_information["mems_allowed"],
+                   affinity=args.cpus, weight_backend=args.weight_backend, policy_schema=3, mems_allowed=args.cpu_information["mems_allowed"],
                    cpu_topology={str(cpu): args.cpu_information["topology"][cpu] for cpu in args.cpus},
                    git_head=subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip(),
                    workflow_sha256={path.name: sha_file(path) for path in workflow_sources})
@@ -306,7 +334,7 @@ def initialize(args):
 
 def native_options(args, precision=None):
     config = MODELS[args.model]
-    options = ["--variant-dir", args.variants, "--variant-id", args.variant_id,
+    options = ["--weight-backend", args.weight_backend, "--variant-dir", args.variants, "--variant-id", args.variant_id,
                "--ffn-width", config["intermediate"], "--variant-memory-mib", args.variant_memory_mib, *TRACE_OPTIONS]
     if precision:
         options += ["--precision", precision]
@@ -403,7 +431,7 @@ def prediction_metrics(rows, point, feature, budget):
 
 def replay_search(args, feature, points, datasets, directory):
     policy = directory / f"replay-{feature}.txt"
-    atomic_text(policy, policy_text(args.policy_key, points, KS[0], feature, args.combined_error_budget))
+    atomic_text(policy, policy_text(args.policy_key, points, KS[0], feature, args.combined_error_budget, args.weight_backend))
     observations = directory / f"replay-{feature}.tsv"
     with observations.open("w", encoding="ascii") as stream:
         scenario, previous = -1, None
@@ -427,7 +455,7 @@ def replay_search(args, feature, points, datasets, directory):
                 stream.write("\t".join(map(str, row)) + "\n")
     layers = ",".join(map(str, MODELS[args.model]["projections"]))
     output = subprocess.check_output(list(map(str, [BINARY, "--multi-replay", observations, "--layers", layers,
-        "--multi-policy", policy, "--multi-policy-key", args.policy_key, "--combined-error-budget",
+        "--weight-backend", args.weight_backend, "--multi-policy", policy, "--multi-policy-key", args.policy_key, "--combined-error-budget",
         args.combined_error_budget, "--candidates", ",".join(map(str, KS))])), text=True)
     atomic_text(directory / f"search-{feature}.tsv", output)
     result = []
@@ -470,7 +498,7 @@ def frozen_policy(args):
     if (saved["key"] != args.policy_key or sha_file(path) != saved["native_policy_sha256"] or
             sha_file(search) != saved["search_sha256"] or path.read_text(encoding="ascii") !=
             policy_text(saved["native_key"], saved["rows"], saved["selected_k"], saved["feature"],
-                        args.combined_error_budget)):
+                        args.combined_error_budget, args.weight_backend)):
         raise ValueError("Frozen policy identity or contents differ from the calibration artifacts")
     return saved
 
@@ -551,7 +579,7 @@ def calibrate(args):
         feature, k = candidate["feature"], candidate["k"]
         label = f"{feature}-k{k}"
         path = directory / f"candidate-{label}.txt"
-        atomic_text(path, policy_text(args.policy_key, grids[feature], k, feature, args.combined_error_budget))
+        atomic_text(path, policy_text(args.policy_key, grids[feature], k, feature, args.combined_error_budget, args.weight_backend))
         options = calibrated_options(args, path, args.policy_key)
         audit = {}
         for condition, (requests, reference) in workloads.items():
@@ -586,8 +614,8 @@ def calibrate(args):
         if lower > args.combined_error_budget:
             blocked.append({key: point[key] for key in ("layer", "projection", "precision", "hardware")})
     policy_path = args.results / "multi-policy.txt"
-    native_key = hashlib.sha256(policy_text(args.policy_key, points, k, feature, args.combined_error_budget).encode()).hexdigest()
-    atomic_text(policy_path, policy_text(native_key, points, k, feature, args.combined_error_budget))
+    native_key = hashlib.sha256(policy_text(args.policy_key, points, k, feature, args.combined_error_budget, args.weight_backend).encode()).hexdigest()
+    atomic_text(policy_path, policy_text(native_key, points, k, feature, args.combined_error_budget, args.weight_backend))
     atomic_json(args.results / "multi-policy.json", {"key": args.policy_key, "native_key": native_key,
                 "native_policy_sha256": sha_file(policy_path), "search_sha256": sha_file(search_path),
                 "selected_k": k, "feature": feature, "expected": expected, "rows": points,
@@ -1174,7 +1202,7 @@ def print_plan(args):
     profile = args.profile_settings
     fit, valid, evaluation = (profile[f"{key}_prompts"] for key in ("calibration", "validation", "evaluation"))
     tokens = profile["calibration_tokens"]
-    configurations = 21
+    configurations = 29 if args.weight_backend == "anyprec" else 21
     calibration_decode = configurations * (4 * fit + 6 * valid) * tokens
     conditions = profile["conditions"]
     quality_decode = (configurations + 5) * len(conditions) * profile["quality_windows"] * profile["quality_tokens"]
@@ -1208,6 +1236,8 @@ def parser():
     default_threads = min(8, len(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else 8
     command.add_argument("--threads", type=int, default=default_threads)
     command.add_argument("--context", type=int, default=2048)
+    command.add_argument("--weight-backend", choices=("ggml", "anyprec"), default="ggml",
+                         help="GGML variants or a shared AnyPrecision W3–W8 parent")
     command.add_argument("--precision", help="candidate to run with the force command")
     command.add_argument("--condition", choices=("idle", "contended", "transition"), default="idle")
     command.add_argument("--combined-error-budget", type=float, default=.10)

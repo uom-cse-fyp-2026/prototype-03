@@ -15,6 +15,7 @@ namespace {
 constexpr std::array<WeightFormat, weight_count> formats{{
     {"wfp32", GGML_TYPE_F32}, {"w8", GGML_TYPE_Q8_0}, {"w6", GGML_TYPE_Q6_K},
     {"w4", GGML_TYPE_Q4_K}, {"w3", GGML_TYPE_Q3_K}, {"w2", GGML_TYPE_Q2_K},
+    {"parent", GGML_TYPE_I32},  // eight SNU planes and separate F16 tables
 }};
 constexpr const char * identity_key = "nm.variant.source";
 constexpr const char * precision_key = "nm.variant.precision";
@@ -102,9 +103,11 @@ std::string projection_tensor_name(int layer, int projection) {
 }
 
 void list_weight_layouts() {
-    for (const auto & format : formats)
+    for (const auto & format : formats) {
+        if (format.type == GGML_TYPE_I32) continue;
         std::printf("%s\t%s\t%lld\t%zu\n", format.name, ggml_type_name(format.type),
                     static_cast<long long>(ggml_blck_size(format.type)), ggml_type_size(format.type));
+    }
 }
 
 Matrix deployment_matrix(const ggml_tensor & tensor, int width, int rows) {
@@ -118,15 +121,36 @@ bool WeightRegistry::load(const std::filesystem::path & directory, const std::st
     const auto path = asset_path(directory, weight);
     if (!std::filesystem::exists(path)) return false;
     const auto type = weight_format(weight).type;
-    const auto size = ggml_row_size(type, width) * rows;
+    const bool parent = weight == Weight::parent;
+    if (parent && (width % 32 || rows > std::numeric_limits<int>::max() / 8))
+        throw std::runtime_error("Invalid AnyPrecision matrix dimensions");
+    constexpr std::size_t table_size = 512 - 8;  // sum(2^b), b = 3..8
+    const auto size = parent ? (width + table_size * sizeof(ggml_fp16_t)) * rows :
+                               ggml_row_size(type, width) * rows;
     if (bytes_ > budget || size > (budget - bytes_) / (layers.size() * 2)) return false;
     Asset input(path);
-    input.verify(identity, weight, layers.size() * 2);
+    input.verify(identity, weight, layers.size() * 2 * (parent ? 7 : 1));
     LayerWeights entries{};
     for (const int layer : layers) {
         for (int p = 0; p < 2; ++p) {
             const auto name = projection_tensor_name(layer, p);
             auto & entry = entries.at(layer)[p];
+            if (parent) {
+                // Preserve the branch's plane-major qweight[8, rows, width/32] byte order.
+                const auto codes = input.matrix(name + ".qweight", type, width / 32, 8 * rows);
+                entry.storage.resize(codes.stride * codes.rows);
+                input.read(name + ".qweight", codes, entry.storage.data());
+                entry.tables.resize(table_size * rows);
+                auto * target = entry.tables.data();
+                for (int bits = 3; bits <= 8; ++bits) {
+                    const auto key = name + ".lut" + std::to_string(bits);
+                    const auto table = input.matrix(key, GGML_TYPE_F16, 1 << bits, rows);
+                    input.read(key, table, target);
+                    target += table.width * table.rows;
+                }
+                entry.matrix = {type, width, rows, codes.stride, entry.storage.data(), entry.tables.data()};
+                continue;
+            }
             entry.matrix = input.matrix(name, type, width, rows);
             entry.storage.resize(size);
             if (reinterpret_cast<std::uintptr_t>(entry.storage.data()) % GGML_MEM_ALIGN)
@@ -163,7 +187,7 @@ void pack_variants(const std::filesystem::path & source, const std::filesystem::
     // Each output contains only the chosen gate/up projections, using the pinned GGML row quantizers.
     for (std::size_t i = 0; i < formats.size(); ++i) {
         const auto weight = static_cast<Weight>(i);
-        if (weight == Weight::w4) continue;
+        if (weight == Weight::w4 || weight == Weight::parent) continue;
         const auto & format = formats[i];
         const auto stride = ggml_row_size(format.type, width);
         const auto count = layers.size() * 2;

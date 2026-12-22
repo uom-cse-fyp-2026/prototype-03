@@ -91,17 +91,20 @@ def write_fixture(path, arch, depth=1):
     for name, dims in tensor_shapes(arch, depth).items():
         count = dims[0] * (dims[1] if len(dims) == 2 else 1)
         data = array("f", ((1.0 if len(dims) == 1 else rng.uniform(-.08, .08)) for _ in range(count)))
-        info[name] = (dims, len(weights))
+        info[name] = (dims, 0, len(weights))
         weights += data.tobytes()
         weights += bytes(-len(weights) % 32)
-    attrs = metadata(arch, depth)
+    write_gguf(path, metadata(arch, depth), info, weights)
+
+
+def write_gguf(path, attrs, info, weights):
     header = bytearray(struct.pack("<4sIQQ", b"GGUF", 3, len(info), len(attrs)))
     for name, kind, item in attrs:
         header += string(name) + struct.pack("<I", kind) + value(kind, item)
-    for name, (dims, offset) in info.items():
+    for name, (dims, dtype, offset) in info.items():
         header += string(name) + struct.pack("<I", len(dims))
         header += struct.pack(f"<{len(dims)}Q", *dims)
-        header += struct.pack("<IQ", 0, offset)
+        header += struct.pack("<IQ", dtype, offset)
     with path.open("wb") as stream:
         stream.write(header)
         stream.write(bytes(-len(header) % 32))
@@ -255,6 +258,92 @@ def verify_multi(binary, source, deployment, folder, arch):
     policy.write_text(header + policy_rows + policy_rows.splitlines(keepends=True)[0])
     native("multi-scored", [*variant_options, *flags, "--multi-policy-key", "fixture-machine"], "Duplicate")
     print("qwen3: all 21 forced and paired-probe paths, legacy equality, variant loading and fallback verified")
+    verify_anyprec(binary, folder, native, legacy_fp, replay_command, measurements, policy, flags, key)
+
+
+def write_parent(folder, identity, depth=1):
+    # Independent MSB-first fixture. Each lane holds four bytes in reverse order.
+    assert WIDTH == 256
+    payload, info = bytearray(), {}
+    dense = {bits: bytearray() for bits in range(3, 9)}
+    references = {bits: {} for bits in dense}
+
+    def tensor(name, dims, dtype, data):
+        info[name] = (dims, dtype, len(payload))
+        payload.extend(data)
+        payload.extend(bytes(-len(payload) % 32))
+
+    for projection, kind in enumerate(("up", "gate")):
+        name = f"blk.0.ffn_{kind}.weight"
+        codes = bytearray()
+        labels = [bytes((i * 73 + r * 37 + projection * 57) % 256 for i in range(WIDTH)) for r in range(FFN)]
+        for shift in reversed(range(8)):
+            for row in labels:
+                plane = bytes(sum(((v >> shift) & 1) << (7 - j) for j, v in enumerate(row[i:i+8]))
+                              for i in range(0, WIDTH, 8))
+                for lane in range(8):
+                    codes.extend(plane[lane::8][::-1])
+        tensor(name + ".qweight", (WIDTH // 32, 8 * FFN), 26, codes)  # GGML I32
+        for bits, values in dense.items():
+            lut = bytearray()
+            references[bits][name] = ((WIDTH, FFN), 0, len(values))
+            for r, row in enumerate(labels):
+                table = [(i - (1 << (bits - 1)) + r % 7) / (16 << bits) for i in range(1 << bits)]
+                lut.extend(struct.pack(f"<{len(table)}e", *table))
+                values.extend(array("f", (table[label >> (8 - bits)] for label in row)).tobytes())
+            tensor(f"{name}.lut{bits}", (1 << bits, FFN), 1, lut)
+
+    for layer in range(1, depth):
+        for name, (dims, dtype, offset) in list(info.items())[:14]:
+            info[name.replace("blk.0.", f"blk.{layer}.")] = (dims, dtype, offset + layer * len(payload))
+    attrs = [("nm.variant.source", 8, identity)]
+    write_gguf(folder / "parent.gguf", attrs + [("nm.variant.precision", 8, "parent")], info, payload * depth)
+    if depth == 1:
+        for bits in dense:
+            write_gguf(folder / f"ref{bits}.gguf", attrs + [("nm.variant.precision", 8, "wfp32")],
+                       references[bits], dense[bits])
+
+
+def verify_anyprec(binary, folder, native, legacy_fp, replay_command, measurements, policy, flags, key):
+    backend = ["--weight-backend", "anyprec"]
+    options = [*backend, "--variant-dir", str(folder), "--variant-id", "fixture-v1"]
+    listed = subprocess.check_output([binary, "--list-precisions", *backend], text=True).splitlines()
+    names = [row.split("\t")[0] for row in listed]
+    assert set(names) == ({f"w{w}-{a}" for w in ("fp32", *range(3, 9))
+                           for a in ("afp32", "abf16", "a8", "a4")} | {"w4-a6"})
+    native("multi-forced", [*options, "--precision", "w2-a8"], "Unknown precision")
+    native("multi-forced", [*options, "--precision", "w4-afp32"], "missing")
+    native("multi-scored", [*options, *flags, *key], "calibration identity")
+    write_parent(folder, "fixture-v1")
+    size = 2 * FFN * (WIDTH + 1008)
+    for bits in range(3, 9):
+        (folder / f"ref{bits}.gguf").replace(folder / "wfp32.gguf")
+        for name in (item for item in names if item.startswith(f"w{bits}-")):
+            precision = [*options, "--precision", name]
+            _, forced = native("multi-forced", precision)
+            assert all(row["precision"] == name and row["resident_variant_bytes"] == size for row in forced)
+            score, rows = native("multi-probe", precision)
+            assert score == legacy_fp
+            for row in rows:
+                assert row["weight_error"] < 2e-6, (name, row)
+                assert abs(row["activation_error"] - row["joint_error"]) < 2e-6
+    native("multi-forced", [*options, "--precision", "w5-a8", "--variant-memory-mib", "1"], "memory budget")
+    policy.write_text("nm-multi-v3-anyprec fixture-machine 1 peak_rms 0.1\n" + "".join(
+        f"0 {p} {name} {h} 16 0 999 0 0 0 0 0 0 0 {cost} 0 0 0\n"
+        for h in (0, 1) for p in (0, 1)
+        for name, cost in (("wfp32-afp32", 10), (("w5-a8", "w7-a4")[p], 1))))
+    _, adaptive = native("multi-scored", [*options, *flags, *key])
+    # Short requests may finish before the monitor has collected two samples.
+    for row in adaptive:
+        expected = ("w5-a8", "w7-a4")[row["projection"]] if row["hardware"] in (0, 1) else "wfp32-afp32"
+        assert row["precision"] == expected and row["resident_variant_bytes"] == size + 2 * FFN * WIDTH * 4
+    measurements.write_text("0 0 0 3 " + "0 1 " * (2 * len(names)) + "\n")
+    replay = subprocess.check_output([*replay_command, *backend], text=True)
+    assert [row.split("\t")[5] for row in replay.splitlines() if row.startswith("choice\t")] == ["w5-a8", "w7-a4"] * 2
+    with (folder / "parent.gguf").open("r+b") as stream:
+        stream.truncate(4096)
+    native("multi-forced", [*options, "--precision", "w6-afp32"], "tensor")
+    print("qwen3: AnyPrecision W3–W8 matched dense references, mixed gate/up selection and replay verified")
 
 
 def verify_all_layers(binary, quantizer):
@@ -283,6 +372,8 @@ def verify_all_layers(binary, quantizer):
         registry = subprocess.check_output([binary, "--list-precisions"], text=True).splitlines()
         modes = [("stock", []), ("multi-scored", [*variants, "--variant-memory-mib", "1536"])]
         modes.extend(("multi-forced", [*variants, "--precision", row.split("\t")[0]]) for row in registry)
+        write_parent(folder, "all-layer-fixture", depth)
+        modes.append(("multi-scored", [*variants, "--weight-backend", "anyprec"]))
         for mode, options in modes:
             result = subprocess.run([*base, *layer_args, "--mode", mode, *options], capture_output=True, text=True)
             if result.returncode:
@@ -297,7 +388,7 @@ def verify_all_layers(binary, quantizer):
                 seen[row["token"]].add(key)
             assert seen == ({} if mode == "stock" else {0: required, 1: required})
             if mode == "multi-scored":
-                assert {row["loaded_mask"].bit_count() for row in operations} == {21}
+                assert {row["loaded_mask"].bit_count() for row in operations} == {29 if "anyprec" in options else 21}
                 assert all(row["precision"] == "wfp32-afp32" and row["fallback"] for row in operations)
         insufficient = subprocess.run([*base, *layer_args, "--mode", "multi-scored", *variants,
                                        "--variant-memory-mib", "30"], capture_output=True, text=True)

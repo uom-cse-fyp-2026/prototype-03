@@ -280,7 +280,9 @@ def analyze_experiment(directory):
                 "records": [str(path.relative_to(directory)) for path in cpu_records]})
     cpus = ", ".join(map(str, manifest["identity"]["affinity"]))
     threshold = manifest["quality_relative_limit"]
-    lines = [f"# {manifest['identity']['model']} adaptive FFN experiment", ""]
+    backend = manifest["identity"].get("weight_backend", "ggml")
+    lines = [f"# {manifest['identity']['model']} adaptive FFN experiment", "",
+             f"The **{backend}** weight backend provided {len(experiment['configuration'])} static configurations.", ""]
     if allow_busy:
         lines.extend((f"**Best-effort CPU timing.** {timing_note} CPU logs flagged resource activity or "
                       f"missing telemetry in {flagged} accepted attempts.", ""))

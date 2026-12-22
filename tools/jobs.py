@@ -21,9 +21,9 @@ CONTROL = ROOT / ".nm"
 JOBS = ROOT / "results" / "jobs"
 LATEST = CONTROL / "latest-job.json"
 SOCKET = "neurominds-" + hashlib.sha256(str(ROOT).encode()).hexdigest()[:12]
-ALLOWED = {"setup", "llm-build", "llm-run"}
+ALLOWED = {"setup", "llm-build", "llm-run", "llm-multi", "ap-suite"}
 JOB_LIMITS = ("JOBS", "NM_MODEL_DOWNLOAD_WORKERS")
-JOB_PATH_OVERRIDES = ("NM_PYTHON", "NM_LLVM_BIN", "NM_LLM_BUILD_DIR")
+JOB_PATH_OVERRIDES = ("NM_PYTHON", "NM_LLVM_BIN", "NM_LLM_BUILD_DIR", "NM_ANYPREC_ROOT")
 ACTIVE = {"starting", "running", "stopping"}
 
 
@@ -116,6 +116,11 @@ def start(task, arguments, detached):
     elif task == "llm-run":
         from llm_experiment import parser as experiment_parser
         experiment_parser().parse_args(["run", *arguments])
+    elif task == "llm-multi":
+        from multi_precision import parser as multi_parser
+        multi_parser().parse_args(arguments)
+    elif task == "ap-suite" and (not arguments or arguments[0] not in ("setup", "quick", "full", "compare", "all")):
+        raise ValueError("Expected setup, quick, full, compare or all")
     if task not in ALLOWED:
         raise ValueError("unsupported background task: " + task)
     if not shutil.which("tmux"):
