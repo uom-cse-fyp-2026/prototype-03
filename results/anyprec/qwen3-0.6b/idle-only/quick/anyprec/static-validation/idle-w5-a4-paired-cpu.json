@@ -1,0 +1,4743 @@
+{
+  "cpus": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9
+  ],
+  "allow_busy": false,
+  "attempts": [
+    {
+      "attempt": 1,
+      "accepted": true,
+      "returncode": 0,
+      "preflight": [
+        {
+          "time": 177848.463855943,
+          "memory_mib": 49876.5625,
+          "cpu_pressure": "some avg10=4.84 avg60=4.94 avg300=4.24 total=24329766357\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.23 avg60=12.27 avg300=13.84 total=39519548293\nfull avg10=10.22 avg60=12.18 avg300=13.70 total=39108315944",
+          "activity": {
+            "0": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "6": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "9": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "10": {
+              "busy": 0.54,
+              "steal": 0.0,
+              "busy_ticks": 27
+            },
+            "11": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "12": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "13": {
+              "busy": 0.2857142857142857,
+              "steal": 0.0,
+              "busy_ticks": 14
+            },
+            "14": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "15": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "16": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "17": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "18": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "19": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "20": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "21": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "22": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "23": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "24": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "25": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "26": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "27": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "28": {
+              "busy": 0.10204081632653061,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "29": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "30": {
+              "busy": 0.057692307692307696,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "31": {
+              "busy": 0.16,
+              "steal": 0.0,
+              "busy_ticks": 8
+            },
+            "32": {
+              "busy": 0.061224489795918366,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "33": {
+              "busy": 0.10204081632653061,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "34": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "35": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "36": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "37": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "38": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "39": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "40": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "41": {
+              "busy": 0.04081632653061224,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "46": {
+              "busy": 0.061224489795918366,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.038461538461538464,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "50": {
+              "busy": 0.10204081632653061,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "51": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "52": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "53": {
+              "busy": 0.2857142857142857,
+              "steal": 0.0,
+              "busy_ticks": 14
+            },
+            "54": {
+              "busy": 0.5098039215686274,
+              "steal": 0.0,
+              "busy_ticks": 26
+            },
+            "55": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "56": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "57": {
+              "busy": 0.54,
+              "steal": 0.0,
+              "busy_ticks": 27
+            },
+            "58": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "59": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "60": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "61": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "62": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "63": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "64": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "65": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "66": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "67": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "68": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "69": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "70": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "71": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "72": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "73": {
+              "busy": 0.08,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "74": {
+              "busy": 0.10204081632653061,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "75": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "76": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "77": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "78": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "79": {
+              "busy": 0.057692307692307696,
+              "steal": 0.0,
+              "busy_ticks": 3
+            }
+          }
+        },
+        {
+          "time": 177848.965662933,
+          "memory_mib": 49838.27734375,
+          "cpu_pressure": "some avg10=4.69 avg60=4.91 avg300=4.24 total=24329779695\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.01 avg60=12.17 avg300=13.81 total=39519606932\nfull avg10=9.99 avg60=12.07 avg300=13.67 total=39108374546",
+          "activity": {
+            "0": {
+              "busy": 0.16,
+              "steal": 0.0,
+              "busy_ticks": 8
+            },
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "6": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "9": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "10": {
+              "busy": 0.5098039215686274,
+              "steal": 0.0,
+              "busy_ticks": 26
+            },
+            "11": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "12": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "13": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "14": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "15": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "16": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "17": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "18": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "19": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "20": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "21": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "22": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "23": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "24": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "25": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "26": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "27": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "28": {
+              "busy": 0.5490196078431373,
+              "steal": 0.0,
+              "busy_ticks": 28
+            },
+            "29": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "30": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "31": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "32": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "33": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "34": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "35": {
+              "busy": 0.04081632653061224,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "36": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "37": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "38": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "39": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "40": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "46": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "50": {
+              "busy": 0.66,
+              "steal": 0.0,
+              "busy_ticks": 33
+            },
+            "51": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "52": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "53": {
+              "busy": 0.5102040816326531,
+              "steal": 0.0,
+              "busy_ticks": 25
+            },
+            "54": {
+              "busy": 0.46938775510204084,
+              "steal": 0.0,
+              "busy_ticks": 23
+            },
+            "55": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "56": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "57": {
+              "busy": 0.22448979591836735,
+              "steal": 0.0,
+              "busy_ticks": 11
+            },
+            "58": {
+              "busy": 0.94,
+              "steal": 0.0,
+              "busy_ticks": 47
+            },
+            "59": {
+              "busy": 0.2692307692307692,
+              "steal": 0.0,
+              "busy_ticks": 14
+            },
+            "60": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "61": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "62": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "63": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "64": {
+              "busy": 0.038461538461538464,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "65": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "66": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "67": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "68": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "69": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "70": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "71": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "72": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "73": {
+              "busy": 0.0784313725490196,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "74": {
+              "busy": 0.12,
+              "steal": 0.0,
+              "busy_ticks": 6
+            },
+            "75": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "76": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "77": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "78": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "79": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            }
+          }
+        },
+        {
+          "time": 177849.467392917,
+          "memory_mib": 49806.8984375,
+          "cpu_pressure": "some avg10=4.69 avg60=4.91 avg300=4.24 total=24329794790\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.01 avg60=12.17 avg300=13.81 total=39519666145\nfull avg10=9.99 avg60=12.07 avg300=13.67 total=39108433639",
+          "activity": {
+            "0": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "6": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "9": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "10": {
+              "busy": 0.4897959183673469,
+              "steal": 0.0,
+              "busy_ticks": 24
+            },
+            "11": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "12": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "13": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "14": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "15": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "16": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "17": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "18": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "19": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "20": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "21": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "22": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "23": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "24": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "25": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "26": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "27": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "28": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "29": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "30": {
+              "busy": 0.06,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "31": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "32": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "33": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "34": {
+              "busy": 0.020833333333333332,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "35": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "36": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "37": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "38": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "39": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "40": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "46": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "50": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "51": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "52": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "53": {
+              "busy": 0.46153846153846156,
+              "steal": 0.0,
+              "busy_ticks": 24
+            },
+            "54": {
+              "busy": 0.22,
+              "steal": 0.0,
+              "busy_ticks": 11
+            },
+            "55": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "56": {
+              "busy": 0.24,
+              "steal": 0.0,
+              "busy_ticks": 12
+            },
+            "57": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "58": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "59": {
+              "busy": 0.52,
+              "steal": 0.0,
+              "busy_ticks": 26
+            },
+            "60": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "61": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "62": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "63": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "64": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "65": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "66": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "67": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "68": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "69": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "70": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "71": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "72": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "73": {
+              "busy": 0.08,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "74": {
+              "busy": 0.12,
+              "steal": 0.0,
+              "busy_ticks": 6
+            },
+            "75": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "76": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "77": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "78": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "79": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          }
+        },
+        {
+          "time": 177849.969072222,
+          "memory_mib": 49792.3359375,
+          "cpu_pressure": "some avg10=4.69 avg60=4.91 avg300=4.24 total=24329819693\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.01 avg60=12.17 avg300=13.81 total=39519771158\nfull avg10=9.99 avg60=12.07 avg300=13.67 total=39108538419",
+          "activity": {
+            "0": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "6": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "9": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "10": {
+              "busy": 0.38,
+              "steal": 0.0,
+              "busy_ticks": 19
+            },
+            "11": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "12": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "13": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "14": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "15": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "16": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "17": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "18": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "19": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "20": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "21": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "22": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "23": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "24": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "25": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "26": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "27": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "28": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "29": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "30": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "31": {
+              "busy": 0.04081632653061224,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "32": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "33": {
+              "busy": 0.04081632653061224,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "34": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "35": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "36": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "37": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "38": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "39": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "40": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "46": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "50": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "51": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "52": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "53": {
+              "busy": 0.45098039215686275,
+              "steal": 0.0,
+              "busy_ticks": 23
+            },
+            "54": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "55": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "56": {
+              "busy": 0.39215686274509803,
+              "steal": 0.0,
+              "busy_ticks": 20
+            },
+            "57": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "58": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "59": {
+              "busy": 0.38461538461538464,
+              "steal": 0.0,
+              "busy_ticks": 20
+            },
+            "60": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "61": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "62": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "63": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "64": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "65": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "66": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "67": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "68": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "69": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "70": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "71": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "72": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "73": {
+              "busy": 0.1346153846153846,
+              "steal": 0.0,
+              "busy_ticks": 7
+            },
+            "74": {
+              "busy": 0.09803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "75": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "76": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "77": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "78": {
+              "busy": 0.019230769230769232,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "79": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          }
+        }
+      ],
+      "samples": [
+        {
+          "time": 177850.474786721,
+          "memory_mib": 49854.32421875,
+          "cpu_pressure": "some avg10=4.69 avg60=4.91 avg300=4.24 total=24329827674\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.01 avg60=12.17 avg300=13.81 total=39519819945\nfull avg10=9.99 avg60=12.07 avg300=13.67 total=39108587165",
+          "external_busy_fraction": 0.002482130240861333,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.0,
+          "own_ticks": 49,
+          "selected": {
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "9": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "reasons": [],
+          "interval_start": 177849.971187039,
+          "worker_wait_ns": 0,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177850.977141725,
+          "memory_mib": 49704.4453125,
+          "cpu_pressure": "some avg10=4.38 avg60=4.85 avg300=4.23 total=24329829658\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.73 avg60=12.23 avg300=13.81 total=39519943066\nfull avg10=10.72 avg60=12.14 avg300=13.67 total=39108709613",
+          "external_busy_fraction": 0.00248828018048648,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.0196078431372549,
+          "own_ticks": 50,
+          "selected": {
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "9": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "reasons": [],
+          "interval_start": 177850.474786721,
+          "worker_wait_ns": 20839,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177851.479775203,
+          "memory_mib": 49518.84765625,
+          "cpu_pressure": "some avg10=4.38 avg60=4.85 avg300=4.23 total=24329832744\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.73 avg60=12.23 avg300=13.81 total=39520023883\nfull avg10=10.72 avg60=12.14 avg300=13.67 total=39108789373",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.02,
+          "own_ticks": 51,
+          "selected": {
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 49
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "9": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "49": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            }
+          },
+          "reasons": [],
+          "interval_start": 177850.977141725,
+          "worker_wait_ns": 57898,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177851.982740762,
+          "memory_mib": 49323.6015625,
+          "cpu_pressure": "some avg10=4.38 avg60=4.85 avg300=4.23 total=24329845106\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.73 avg60=12.23 avg300=13.81 total=39520050866\nfull avg10=10.72 avg60=12.14 avg300=13.67 total=39108816240",
+          "external_busy_fraction": 0.10438090454038036,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.1,
+          "own_ticks": 49,
+          "selected": {
+            "1": {
+              "busy": 0.11538461538461539,
+              "steal": 0.0,
+              "busy_ticks": 6
+            },
+            "2": {
+              "busy": 0.09803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "3": {
+              "busy": 0.08,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "5": {
+              "busy": 0.0784313725490196,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "7": {
+              "busy": 0.1,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "8": {
+              "busy": 0.22,
+              "steal": 0.0,
+              "busy_ticks": 11
+            },
+            "9": {
+              "busy": 0.1,
+              "steal": 0.0,
+              "busy_ticks": 5
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.08163265306122448,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "42": {
+              "busy": 0.1,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "43": {
+              "busy": 0.09803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "44": {
+              "busy": 0.08,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "45": {
+              "busy": 0.1,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "47": {
+              "busy": 0.09803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "48": {
+              "busy": 0.08,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "49": {
+              "busy": 0.06,
+              "steal": 0.0,
+              "busy_ticks": 3
+            }
+          },
+          "reasons": [
+            "external_cpu"
+          ],
+          "interval_start": 177851.479775203,
+          "worker_wait_ns": 23649,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177852.485567119,
+          "memory_mib": 49049.69921875,
+          "cpu_pressure": "some avg10=4.38 avg60=4.85 avg300=4.23 total=24329856248\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.73 avg60=12.23 avg300=13.81 total=39520078870\nfull avg10=10.72 avg60=12.14 avg300=13.67 total=39108844031",
+          "external_busy_fraction": 0.024859476489295245,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.0,
+          "own_ticks": 51,
+          "selected": {
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.0784313725490196,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "9": {
+              "busy": 0.13725490196078433,
+              "steal": 0.0,
+              "busy_ticks": 7
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "reasons": [],
+          "interval_start": 177851.982740762,
+          "worker_wait_ns": 290422,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177852.988356672,
+          "memory_mib": 48817.10546875,
+          "cpu_pressure": "some avg10=3.77 avg60=4.72 avg300=4.21 total=24329876532\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.96 avg60=12.22 avg300=13.79 total=39520117176\nfull avg10=10.95 avg60=12.13 avg300=13.66 total=39108882176",
+          "external_busy_fraction": 0.007458388858077353,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.0625,
+          "own_ticks": 49,
+          "selected": {
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 0.9607843137254902,
+              "steal": 0.0,
+              "busy_ticks": 49
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "9": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "45": {
+              "busy": 0.0625,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            }
+          },
+          "reasons": [],
+          "interval_start": 177852.485567119,
+          "worker_wait_ns": 102747,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177853.491154621,
+          "memory_mib": 48538.7578125,
+          "cpu_pressure": "some avg10=3.77 avg60=4.72 avg300=4.21 total=24329908652\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.96 avg60=12.22 avg300=13.79 total=39520184416\nfull avg10=10.95 avg60=12.13 avg300=13.66 total=39108947308",
+          "external_busy_fraction": 0.004972176208982766,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.07692307692307693,
+          "own_ticks": 50,
+          "selected": {
+            "1": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "2": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "3": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "7": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "8": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "9": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.04081632653061224,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "43": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.07692307692307693,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "47": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "48": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "reasons": [],
+          "interval_start": 177852.988356672,
+          "worker_wait_ns": 240304,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177853.99619353,
+          "memory_mib": 48493.703125,
+          "cpu_pressure": "some avg10=3.77 avg60=4.72 avg300=4.21 total=24329937921\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.96 avg60=12.22 avg300=13.79 total=39520219875\nfull avg10=10.95 avg60=12.13 avg300=13.66 total=39108982120",
+          "external_busy_fraction": 0.03217573876056846,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.08,
+          "own_ticks": 290,
+          "selected": {
+            "1": {
+              "busy": 0.68,
+              "steal": 0.0,
+              "busy_ticks": 34
+            },
+            "2": {
+              "busy": 0.6862745098039216,
+              "steal": 0.0,
+              "busy_ticks": 35
+            },
+            "3": {
+              "busy": 0.6862745098039216,
+              "steal": 0.0,
+              "busy_ticks": 35
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "5": {
+              "busy": 0.6862745098039216,
+              "steal": 0.0,
+              "busy_ticks": 35
+            },
+            "7": {
+              "busy": 0.68,
+              "steal": 0.0,
+              "busy_ticks": 34
+            },
+            "8": {
+              "busy": 0.8461538461538461,
+              "steal": 0.0,
+              "busy_ticks": 44
+            },
+            "9": {
+              "busy": 0.6862745098039216,
+              "steal": 0.0,
+              "busy_ticks": 35
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.08,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "45": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "47": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "48": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "reasons": [],
+          "interval_start": 177853.491154621,
+          "worker_wait_ns": 320902,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177854.500884027,
+          "memory_mib": 48481.3125,
+          "cpu_pressure": "some avg10=3.81 avg60=4.70 avg300=4.21 total=24329952468\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.60 avg60=12.11 avg300=13.76 total=39520267788\nfull avg10=10.60 avg60=12.03 avg300=13.63 total=39109029965",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.06,
+          "own_ticks": 403,
+          "selected": {
+            "1": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "3": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "7": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "8": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "9": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.06,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            }
+          },
+          "reasons": [],
+          "interval_start": 177853.99619353,
+          "worker_wait_ns": 752340,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177855.005632558,
+          "memory_mib": 48696.3359375,
+          "cpu_pressure": "some avg10=3.81 avg60=4.70 avg300=4.21 total=24329967162\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.60 avg60=12.11 avg300=13.76 total=39520314206\nfull avg10=10.60 avg60=12.03 avg300=13.63 total=39109076273",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.058823529411764705,
+          "own_ticks": 399,
+          "selected": {
+            "1": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "3": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "7": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "8": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "9": {
+              "busy": 0.98,
+              "steal": 0.0,
+              "busy_ticks": 49
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "45": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "47": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "reasons": [],
+          "interval_start": 177854.500884027,
+          "worker_wait_ns": 1240267,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177855.51035007,
+          "memory_mib": 48651.3828125,
+          "cpu_pressure": "some avg10=3.81 avg60=4.70 avg300=4.21 total=24329992387\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.60 avg60=12.11 avg300=13.76 total=39520345829\nfull avg10=10.60 avg60=12.03 avg300=13.63 total=39109107832",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.07547169811320754,
+          "own_ticks": 394,
+          "selected": {
+            "1": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "2": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "3": {
+              "busy": 0.9607843137254902,
+              "steal": 0.0,
+              "busy_ticks": 49
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "5": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "7": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "8": {
+              "busy": 0.9607843137254902,
+              "steal": 0.0,
+              "busy_ticks": 49
+            },
+            "9": {
+              "busy": 0.9607843137254902,
+              "steal": 0.0,
+              "busy_ticks": 49
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.07547169811320754,
+              "steal": 0.0,
+              "busy_ticks": 4
+            }
+          },
+          "reasons": [],
+          "interval_start": 177855.005632558,
+          "worker_wait_ns": 746637,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177856.014755047,
+          "memory_mib": 48611.8125,
+          "cpu_pressure": "some avg10=3.81 avg60=4.70 avg300=4.21 total=24330008614\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.60 avg60=12.11 avg300=13.76 total=39520392240\nfull avg10=10.60 avg60=12.03 avg300=13.63 total=39109154208",
+          "external_busy_fraction": 0.004956334917151198,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.04,
+          "own_ticks": 329,
+          "selected": {
+            "1": {
+              "busy": 0.7884615384615384,
+              "steal": 0.0,
+              "busy_ticks": 41
+            },
+            "2": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "3": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "4": {
+              "busy": 0.98,
+              "steal": 0.0,
+              "busy_ticks": 49
+            },
+            "5": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "7": {
+              "busy": 0.7884615384615384,
+              "steal": 0.0,
+              "busy_ticks": 41
+            },
+            "8": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "9": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            }
+          },
+          "reasons": [],
+          "interval_start": 177855.51035007,
+          "worker_wait_ns": 1134970,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177856.519264104,
+          "memory_mib": 48578.609375,
+          "cpu_pressure": "some avg10=3.48 avg60=4.61 avg300=4.19 total=24330009077\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.13 avg60=11.98 avg300=13.72 total=39520430978\nfull avg10=10.12 avg60=11.90 avg300=13.59 total=39109192801",
+          "external_busy_fraction": 0.017343593497484114,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.04,
+          "own_ticks": 183,
+          "selected": {
+            "1": {
+              "busy": 0.47058823529411764,
+              "steal": 0.0,
+              "busy_ticks": 24
+            },
+            "2": {
+              "busy": 0.47058823529411764,
+              "steal": 0.0,
+              "busy_ticks": 24
+            },
+            "3": {
+              "busy": 0.46,
+              "steal": 0.0,
+              "busy_ticks": 23
+            },
+            "4": {
+              "busy": 0.47058823529411764,
+              "steal": 0.0,
+              "busy_ticks": 24
+            },
+            "5": {
+              "busy": 0.47058823529411764,
+              "steal": 0.0,
+              "busy_ticks": 24
+            },
+            "7": {
+              "busy": 0.46,
+              "steal": 0.0,
+              "busy_ticks": 23
+            },
+            "8": {
+              "busy": 0.47058823529411764,
+              "steal": 0.0,
+              "busy_ticks": 24
+            },
+            "9": {
+              "busy": 0.46153846153846156,
+              "steal": 0.0,
+              "busy_ticks": 24
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            }
+          },
+          "reasons": [],
+          "interval_start": 177856.014755047,
+          "worker_wait_ns": 376606,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177857.023947479,
+          "memory_mib": 48538.6484375,
+          "cpu_pressure": "some avg10=3.48 avg60=4.61 avg300=4.19 total=24330009764\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.13 avg60=11.98 avg300=13.72 total=39520439037\nfull avg10=10.12 avg60=11.90 avg300=13.59 total=39109200856",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.08163265306122448,
+          "own_ticks": 387,
+          "selected": {
+            "1": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "2": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "3": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "4": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "5": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "7": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "8": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            },
+            "9": {
+              "busy": 0.96,
+              "steal": 0.0,
+              "busy_ticks": 48
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.08163265306122448,
+              "steal": 0.0,
+              "busy_ticks": 4
+            }
+          },
+          "reasons": [],
+          "interval_start": 177856.519264104,
+          "worker_wait_ns": 1568004,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177857.52884606,
+          "memory_mib": 48504.16015625,
+          "cpu_pressure": "some avg10=3.48 avg60=4.61 avg300=4.19 total=24330010400\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.13 avg60=11.98 avg300=13.72 total=39520452065\nfull avg10=10.12 avg60=11.90 avg300=13.59 total=39109213184",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.058823529411764705,
+          "own_ticks": 343,
+          "selected": {
+            "1": {
+              "busy": 0.8571428571428571,
+              "steal": 0.0,
+              "busy_ticks": 42
+            },
+            "2": {
+              "busy": 0.84,
+              "steal": 0.0,
+              "busy_ticks": 42
+            },
+            "3": {
+              "busy": 0.8431372549019608,
+              "steal": 0.0,
+              "busy_ticks": 43
+            },
+            "4": {
+              "busy": 0.86,
+              "steal": 0.0,
+              "busy_ticks": 43
+            },
+            "5": {
+              "busy": 0.84,
+              "steal": 0.0,
+              "busy_ticks": 42
+            },
+            "7": {
+              "busy": 0.84,
+              "steal": 0.0,
+              "busy_ticks": 42
+            },
+            "8": {
+              "busy": 0.84,
+              "steal": 0.0,
+              "busy_ticks": 42
+            },
+            "9": {
+              "busy": 0.8571428571428571,
+              "steal": 0.0,
+              "busy_ticks": 42
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            }
+          },
+          "reasons": [],
+          "interval_start": 177857.023947479,
+          "worker_wait_ns": 1060240,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177858.033242791,
+          "memory_mib": 48489.7265625,
+          "cpu_pressure": "some avg10=3.48 avg60=4.61 avg300=4.19 total=24330024415\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=10.13 avg60=11.98 avg300=13.72 total=39520487697\nfull avg10=10.12 avg60=11.90 avg300=13.59 total=39109248129",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.06,
+          "own_ticks": 330,
+          "selected": {
+            "1": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "2": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "3": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "7": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "8": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "9": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.038461538461538464,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "49": {
+              "busy": 0.06,
+              "steal": 0.0,
+              "busy_ticks": 3
+            }
+          },
+          "reasons": [],
+          "interval_start": 177857.52884606,
+          "worker_wait_ns": 709378,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177858.538014768,
+          "memory_mib": 48705.703125,
+          "cpu_pressure": "some avg10=3.03 avg60=4.49 avg300=4.17 total=24330031963\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=9.20 avg60=11.75 avg300=13.66 total=39520532203\nfull avg10=9.01 avg60=11.64 avg300=13.52 total=39109292446",
+          "external_busy_fraction": 0.002476365679752559,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.04,
+          "own_ticks": 402,
+          "selected": {
+            "1": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "3": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "5": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "7": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "8": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "9": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            }
+          },
+          "reasons": [],
+          "interval_start": 177858.033242791,
+          "worker_wait_ns": 797729,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177859.042660557,
+          "memory_mib": 48660.92578125,
+          "cpu_pressure": "some avg10=3.03 avg60=4.49 avg300=4.17 total=24330061354\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=9.20 avg60=11.75 avg300=13.66 total=39520570975\nfull avg10=9.01 avg60=11.64 avg300=13.52 total=39109331172",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.058823529411764705,
+          "own_ticks": 404,
+          "selected": {
+            "1": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "3": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "5": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "7": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "8": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "9": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.019230769230769232,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            }
+          },
+          "reasons": [],
+          "interval_start": 177858.538014768,
+          "worker_wait_ns": 1189235,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177859.547243845,
+          "memory_mib": 48605.57421875,
+          "cpu_pressure": "some avg10=3.03 avg60=4.49 avg300=4.17 total=24330072564\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=9.20 avg60=11.75 avg300=13.66 total=39520605108\nfull avg10=9.01 avg60=11.64 avg300=13.52 total=39109365132",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.02,
+          "own_ticks": 401,
+          "selected": {
+            "1": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "3": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "7": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "8": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "9": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            }
+          },
+          "reasons": [],
+          "interval_start": 177859.042660557,
+          "worker_wait_ns": 912073,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177860.051526949,
+          "memory_mib": 48563.69921875,
+          "cpu_pressure": "some avg10=3.03 avg60=4.49 avg300=4.17 total=24330080561\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=9.20 avg60=11.75 avg300=13.66 total=39520649623\nfull avg10=9.01 avg60=11.64 avg300=13.52 total=39109409617",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.04,
+          "own_ticks": 331,
+          "selected": {
+            "1": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "2": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "3": {
+              "busy": 0.78,
+              "steal": 0.0,
+              "busy_ticks": 39
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "7": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "8": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "9": {
+              "busy": 0.7959183673469388,
+              "steal": 0.0,
+              "busy_ticks": 39
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0392156862745098,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            }
+          },
+          "reasons": [],
+          "interval_start": 177859.547243845,
+          "worker_wait_ns": 1132604,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177860.555880247,
+          "memory_mib": 48532.8984375,
+          "cpu_pressure": "some avg10=3.02 avg60=4.44 avg300=4.16 total=24330098830\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=8.98 avg60=11.63 avg300=13.62 total=39520694123\nfull avg10=8.83 avg60=11.52 avg300=13.49 total=39109454050",
+          "external_busy_fraction": 0.002478421386317441,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.04,
+          "own_ticks": 401,
+          "selected": {
+            "1": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "3": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "7": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "8": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "9": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            }
+          },
+          "reasons": [],
+          "interval_start": 177860.051526949,
+          "worker_wait_ns": 931892,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177861.060114731,
+          "memory_mib": 48503.13671875,
+          "cpu_pressure": "some avg10=3.02 avg60=4.44 avg300=4.16 total=24330116286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=8.98 avg60=11.63 avg300=13.62 total=39520734431\nfull avg10=8.83 avg60=11.52 avg300=13.49 total=39109494313",
+          "external_busy_fraction": 0.0024790053827937414,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.06,
+          "own_ticks": 401,
+          "selected": {
+            "1": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "3": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "5": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "7": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "8": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "9": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.06,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "43": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.04081632653061224,
+              "steal": 0.0,
+              "busy_ticks": 2
+            }
+          },
+          "reasons": [],
+          "interval_start": 177860.555880247,
+          "worker_wait_ns": 1011278,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177861.564374549,
+          "memory_mib": 48726.59765625,
+          "cpu_pressure": "some avg10=3.02 avg60=4.44 avg300=4.16 total=24330127012\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=8.98 avg60=11.63 avg300=13.62 total=39520781889\nfull avg10=8.83 avg60=11.52 avg300=13.49 total=39109541043",
+          "external_busy_fraction": 0.004957761675145878,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.02,
+          "own_ticks": 401,
+          "selected": {
+            "1": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "3": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "7": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "8": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "9": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            }
+          },
+          "reasons": [],
+          "interval_start": 177861.060114731,
+          "worker_wait_ns": 1097796,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177862.068882885,
+          "memory_mib": 48694.78515625,
+          "cpu_pressure": "some avg10=3.02 avg60=4.44 avg300=4.16 total=24330130226\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=8.98 avg60=11.63 avg300=13.62 total=39520838360\nfull avg10=8.83 avg60=11.52 avg300=13.49 total=39109597439",
+          "external_busy_fraction": 0.012388298772919193,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.17647058823529413,
+          "own_ticks": 329,
+          "selected": {
+            "1": {
+              "busy": 0.8269230769230769,
+              "steal": 0.0,
+              "busy_ticks": 43
+            },
+            "2": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "3": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "5": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "7": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "8": {
+              "busy": 0.7843137254901961,
+              "steal": 0.0,
+              "busy_ticks": 40
+            },
+            "9": {
+              "busy": 0.8,
+              "steal": 0.0,
+              "busy_ticks": 40
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.06,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "43": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "44": {
+              "busy": 0.057692307692307696,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.09615384615384616,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.17647058823529413,
+              "steal": 0.0,
+              "busy_ticks": 9
+            }
+          },
+          "reasons": [],
+          "interval_start": 177861.564374549,
+          "worker_wait_ns": 929738,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177862.573584465,
+          "memory_mib": 48646.14453125,
+          "cpu_pressure": "some avg10=2.84 avg60=4.36 avg300=4.15 total=24330144028\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=8.98 avg60=11.54 avg300=13.59 total=39520876457\nfull avg10=8.86 avg60=11.43 avg300=13.45 total=39109635353",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.058823529411764705,
+          "own_ticks": 401,
+          "selected": {
+            "1": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "3": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 51
+            },
+            "5": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "7": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "8": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "9": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.04081632653061224,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            }
+          },
+          "reasons": [],
+          "interval_start": 177862.068882885,
+          "worker_wait_ns": 1039320,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177863.078291505,
+          "memory_mib": 48589.52734375,
+          "cpu_pressure": "some avg10=2.84 avg60=4.36 avg300=4.15 total=24330146407\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=8.98 avg60=11.54 avg300=13.59 total=39520910346\nfull avg10=8.86 avg60=11.43 avg300=13.45 total=39109668868",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.12,
+          "own_ticks": 405,
+          "selected": {
+            "1": {
+              "busy": 0.9803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "2": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 49
+            },
+            "3": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "4": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "5": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "7": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            },
+            "8": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 49
+            },
+            "9": {
+              "busy": 1.0,
+              "steal": 0.0,
+              "busy_ticks": 50
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "43": {
+              "busy": 0.09803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 5
+            },
+            "44": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "45": {
+              "busy": 0.04,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "47": {
+              "busy": 0.12,
+              "steal": 0.0,
+              "busy_ticks": 6
+            },
+            "48": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "49": {
+              "busy": 0.0784313725490196,
+              "steal": 0.0,
+              "busy_ticks": 4
+            }
+          },
+          "reasons": [],
+          "interval_start": 177862.573584465,
+          "worker_wait_ns": 1185096,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177863.583106664,
+          "memory_mib": 48540.05859375,
+          "cpu_pressure": "some avg10=2.84 avg60=4.36 avg300=4.15 total=24330148678\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=8.98 avg60=11.54 avg300=13.59 total=39520929722\nfull avg10=8.86 avg60=11.43 avg300=13.45 total=39109687948",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.02,
+          "own_ticks": 134,
+          "selected": {
+            "1": {
+              "busy": 0.32653061224489793,
+              "steal": 0.0,
+              "busy_ticks": 16
+            },
+            "2": {
+              "busy": 0.3333333333333333,
+              "steal": 0.0,
+              "busy_ticks": 17
+            },
+            "3": {
+              "busy": 0.3333333333333333,
+              "steal": 0.0,
+              "busy_ticks": 17
+            },
+            "4": {
+              "busy": 0.32653061224489793,
+              "steal": 0.0,
+              "busy_ticks": 16
+            },
+            "5": {
+              "busy": 0.3333333333333333,
+              "steal": 0.0,
+              "busy_ticks": 17
+            },
+            "7": {
+              "busy": 0.34615384615384615,
+              "steal": 0.0,
+              "busy_ticks": 18
+            },
+            "8": {
+              "busy": 0.3333333333333333,
+              "steal": 0.0,
+              "busy_ticks": 17
+            },
+            "9": {
+              "busy": 0.32,
+              "steal": 0.0,
+              "busy_ticks": 16
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "48": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "49": {
+              "busy": 0.02,
+              "steal": 0.0,
+              "busy_ticks": 1
+            }
+          },
+          "reasons": [],
+          "interval_start": 177863.078291505,
+          "worker_wait_ns": 422413,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177864.087959173,
+          "memory_mib": 48508.09375,
+          "cpu_pressure": "some avg10=2.84 avg60=4.36 avg300=4.15 total=24330165632\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=8.98 avg60=11.54 avg300=13.59 total=39520958029\nfull avg10=8.86 avg60=11.43 avg300=13.45 total=39109715585",
+          "external_busy_fraction": 0.017331794621896466,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.13725490196078433,
+          "own_ticks": 324,
+          "selected": {
+            "1": {
+              "busy": 0.8076923076923077,
+              "steal": 0.0,
+              "busy_ticks": 42
+            },
+            "2": {
+              "busy": 0.803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 41
+            },
+            "3": {
+              "busy": 0.803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 41
+            },
+            "4": {
+              "busy": 0.8235294117647058,
+              "steal": 0.0,
+              "busy_ticks": 42
+            },
+            "5": {
+              "busy": 0.803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 41
+            },
+            "7": {
+              "busy": 0.803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 41
+            },
+            "8": {
+              "busy": 0.803921568627451,
+              "steal": 0.0,
+              "busy_ticks": 41
+            },
+            "9": {
+              "busy": 0.8235294117647058,
+              "steal": 0.0,
+              "busy_ticks": 42
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.04081632653061224,
+              "steal": 0.0,
+              "busy_ticks": 2
+            },
+            "42": {
+              "busy": 0.08,
+              "steal": 0.0,
+              "busy_ticks": 4
+            },
+            "43": {
+              "busy": 0.061224489795918366,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "44": {
+              "busy": 0.0196078431372549,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.02040816326530612,
+              "steal": 0.0,
+              "busy_ticks": 1
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.13725490196078433,
+              "steal": 0.0,
+              "busy_ticks": 7
+            }
+          },
+          "reasons": [],
+          "interval_start": 177863.583106664,
+          "worker_wait_ns": 830053,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029048": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        },
+        {
+          "time": 177864.59252412,
+          "memory_mib": 49217.68359375,
+          "cpu_pressure": "some avg10=2.68 avg60=4.28 avg300=4.13 total=24330197816\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+          "memory_pressure": "some avg10=8.81 avg60=11.42 avg300=13.55 total=39521042453\nfull avg10=8.52 avg60=11.29 avg300=13.41 total=39109799809",
+          "external_busy_fraction": 0.0,
+          "steal_fraction": 0.0,
+          "sibling_busy_fraction": 0.058823529411764705,
+          "own_ticks": 141,
+          "selected": {
+            "1": {
+              "busy": 0.28,
+              "steal": 0.0,
+              "busy_ticks": 14
+            },
+            "2": {
+              "busy": 0.29411764705882354,
+              "steal": 0.0,
+              "busy_ticks": 15
+            },
+            "3": {
+              "busy": 0.28,
+              "steal": 0.0,
+              "busy_ticks": 14
+            },
+            "4": {
+              "busy": 0.7058823529411765,
+              "steal": 0.0,
+              "busy_ticks": 36
+            },
+            "5": {
+              "busy": 0.28,
+              "steal": 0.0,
+              "busy_ticks": 14
+            },
+            "7": {
+              "busy": 0.28,
+              "steal": 0.0,
+              "busy_ticks": 14
+            },
+            "8": {
+              "busy": 0.29411764705882354,
+              "steal": 0.0,
+              "busy_ticks": 15
+            },
+            "9": {
+              "busy": 0.28,
+              "steal": 0.0,
+              "busy_ticks": 14
+            }
+          },
+          "unselected_siblings": {
+            "41": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "42": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "43": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "44": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "45": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "47": {
+              "busy": 0.058823529411764705,
+              "steal": 0.0,
+              "busy_ticks": 3
+            },
+            "48": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            },
+            "49": {
+              "busy": 0.0,
+              "steal": 0.0,
+              "busy_ticks": 0
+            }
+          },
+          "reasons": [],
+          "interval_start": 177864.087959173,
+          "worker_wait_ns": 75445,
+          "worker_affinity": {
+            "4029047": "1-5,7-9",
+            "4029102": "1-5,7-9",
+            "4029103": "1-5,7-9",
+            "4029104": "1-5,7-9",
+            "4029105": "1-5,7-9",
+            "4029106": "1-5,7-9",
+            "4029107": "1-5,7-9",
+            "4029108": "1-5,7-9"
+          }
+        }
+      ],
+      "wall_seconds": 14.685691813006997,
+      "rejection_reason": null,
+      "monitor_coverage": "sampled"
+    }
+  ]
+}

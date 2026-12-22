@@ -1,0 +1,998 @@
+{
+  "rows": [
+    {
+      "condition": "idle",
+      "mode": "fp32",
+      "trace": "quality/idle-fp32.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 4.387776355472455,
+      "mean_decode_us": 227905.8728125,
+      "median_decode_us": 227413.2315,
+      "p95_decode_us": 229967.651,
+      "total_decode_us": 14585975.86,
+      "median_prefill_us": 1458879.09,
+      "p95_prefill_us": 1470609.61,
+      "median_ttft_us": 1687478.1600000001,
+      "median_end_to_end_us": 5142116.295,
+      "peak_rss_bytes": 3356508160,
+      "perplexity": 22.78128593778068,
+      "resident_variant_bytes": 0,
+      "activation_buffer_bytes": 0,
+      "monitor_background_sample_us": 0.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w7-a8",
+      "trace": "quality/idle-w7-a8.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 8.936740529520671,
+      "mean_decode_us": 111897.62046875,
+      "median_decode_us": 109526.4885,
+      "p95_decode_us": 129075.655,
+      "total_decode_us": 7161447.71,
+      "median_prefill_us": 1045040.89,
+      "p95_prefill_us": 1057745.41,
+      "median_ttft_us": 1169637.605,
+      "median_end_to_end_us": 2871589.2199999997,
+      "peak_rss_bytes": 1187364864,
+      "perplexity": 25.025207965346546,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 13464.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w6-a8",
+      "trace": "quality/idle-w6-a8.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 9.88776638930766,
+      "mean_decode_us": 101135.07546875,
+      "median_decode_us": 99595.156,
+      "p95_decode_us": 113104.669,
+      "total_decode_us": 6472644.83,
+      "median_prefill_us": 1024911.2749999999,
+      "p95_prefill_us": 1055026.37,
+      "median_ttft_us": 1126506.525,
+      "median_end_to_end_us": 2683269.035,
+      "peak_rss_bytes": 1187487744,
+      "perplexity": 26.25953422658095,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12401.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "wfp32-afp32",
+      "trace": "quality/idle-wfp32-afp32.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 10.49678837556658,
+      "mean_decode_us": 95267.23453125,
+      "median_decode_us": 94478.745,
+      "p95_decode_us": 105679.46,
+      "total_decode_us": 6097103.01,
+      "median_prefill_us": 1038270.11,
+      "p95_prefill_us": 1057794.99,
+      "median_ttft_us": 1140692.75,
+      "median_end_to_end_us": 2597260.355,
+      "peak_rss_bytes": 1541648384,
+      "perplexity": 25.80481059354979,
+      "resident_variant_bytes": 704643072,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12649.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "bf16",
+      "trace": "quality/idle-bf16.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 8.712345596271954,
+      "mean_decode_us": 114779.6525,
+      "median_decode_us": 114341.29999999999,
+      "p95_decode_us": 116114.44,
+      "total_decode_us": 7345897.76,
+      "median_prefill_us": 1424368.46,
+      "p95_prefill_us": 1432068.22,
+      "median_ttft_us": 1540592.045,
+      "median_end_to_end_us": 3294419.96,
+      "peak_rss_bytes": 1853632512,
+      "perplexity": 22.841919792985227,
+      "resident_variant_bytes": 0,
+      "activation_buffer_bytes": 0,
+      "monitor_background_sample_us": 0.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w6-afp32",
+      "trace": "quality/idle-w6-afp32.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 9.906984683021506,
+      "mean_decode_us": 100938.88625,
+      "median_decode_us": 99659.318,
+      "p95_decode_us": 107554.907,
+      "total_decode_us": 6460088.72,
+      "median_prefill_us": 1051685.935,
+      "p95_prefill_us": 1085051.47,
+      "median_ttft_us": 1154457.7000000002,
+      "median_end_to_end_us": 2703047.005,
+      "peak_rss_bytes": 1187446784,
+      "perplexity": 25.873198910497493,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12598.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w5-afp32",
+      "trace": "quality/idle-w5-afp32.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 10.575268568529136,
+      "mean_decode_us": 94560.24625,
+      "median_decode_us": 93476.30900000001,
+      "p95_decode_us": 102837.805,
+      "total_decode_us": 6051855.76,
+      "median_prefill_us": 1051323.5150000001,
+      "p95_prefill_us": 1062286.43,
+      "median_ttft_us": 1149825.6800000002,
+      "median_end_to_end_us": 2599557.0700000003,
+      "peak_rss_bytes": 1187475456,
+      "perplexity": 25.990004622071137,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12071.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w5-a4",
+      "trace": "quality/idle-w5-a4.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 10.502058125252104,
+      "mean_decode_us": 95219.43109375,
+      "median_decode_us": 93368.5775,
+      "p95_decode_us": 105660.289,
+      "total_decode_us": 6094043.59,
+      "median_prefill_us": 1036108.985,
+      "p95_prefill_us": 1049718.77,
+      "median_ttft_us": 1136014.915,
+      "median_end_to_end_us": 2590386.445,
+      "peak_rss_bytes": 1187487744,
+      "perplexity": 35.3121182026926,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 11332.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w7-afp32",
+      "trace": "quality/idle-w7-afp32.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 9.123682199756045,
+      "mean_decode_us": 109604.86984375,
+      "median_decode_us": 108038.588,
+      "p95_decode_us": 118515.112,
+      "total_decode_us": 7014711.67,
+      "median_prefill_us": 1057930.52,
+      "p95_prefill_us": 1072947.19,
+      "median_ttft_us": 1173019.385,
+      "median_end_to_end_us": 2858909.9699999997,
+      "peak_rss_bytes": 1187434496,
+      "perplexity": 25.507309093892452,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12841.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w3-abf16",
+      "trace": "quality/idle-w3-abf16.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 12.161429115074313,
+      "mean_decode_us": 82227.17828125,
+      "median_decode_us": 80836.24100000001,
+      "p95_decode_us": 90184.475,
+      "total_decode_us": 5262539.41,
+      "median_prefill_us": 1050892.8,
+      "p95_prefill_us": 1060488.5,
+      "median_ttft_us": 1135037.97,
+      "median_end_to_end_us": 2405517.755,
+      "peak_rss_bytes": 1187512320,
+      "perplexity": 27.127030348886848,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 10427.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w4-a4",
+      "trace": "quality/idle-w4-a4.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 11.361959687798983,
+      "mean_decode_us": 88012.98609375,
+      "median_decode_us": 86591.5045,
+      "p95_decode_us": 97229.93,
+      "total_decode_us": 5632831.11,
+      "median_prefill_us": 1030748.14,
+      "p95_prefill_us": 1038886.1,
+      "median_ttft_us": 1120377.9,
+      "median_end_to_end_us": 2462781.205,
+      "peak_rss_bytes": 1187422208,
+      "perplexity": 39.48957133534839,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12180.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "wfp32-a4",
+      "trace": "quality/idle-wfp32-a4.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 10.481240422050073,
+      "mean_decode_us": 95408.5546875,
+      "median_decode_us": 95374.582,
+      "p95_decode_us": 99827.199,
+      "total_decode_us": 6106147.5,
+      "median_prefill_us": 1048509.73,
+      "p95_prefill_us": 1063447.74,
+      "median_ttft_us": 1149761.04,
+      "median_end_to_end_us": 2606583.34,
+      "peak_rss_bytes": 1541783552,
+      "perplexity": 46.758548917647644,
+      "resident_variant_bytes": 704643072,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12508.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w5-abf16",
+      "trace": "quality/idle-w5-abf16.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 10.502566808456187,
+      "mean_decode_us": 95214.81921875,
+      "median_decode_us": 93606.3415,
+      "p95_decode_us": 103162.589,
+      "total_decode_us": 6093748.43,
+      "median_prefill_us": 1041683.5900000001,
+      "p95_prefill_us": 1071139.29,
+      "median_ttft_us": 1140287.095,
+      "median_end_to_end_us": 2610983.9749999996,
+      "peak_rss_bytes": 1187655680,
+      "perplexity": 25.76244952714125,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12009.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w4-abf16",
+      "trace": "quality/idle-w4-abf16.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 11.517346539262043,
+      "mean_decode_us": 86825.55453125,
+      "median_decode_us": 85171.065,
+      "p95_decode_us": 97483.682,
+      "total_decode_us": 5556835.49,
+      "median_prefill_us": 1033627.575,
+      "p95_prefill_us": 1042733.89,
+      "median_ttft_us": 1121652.275,
+      "median_end_to_end_us": 2451343.12,
+      "peak_rss_bytes": 1187430400,
+      "perplexity": 25.161529890065545,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 10651.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w7-a4",
+      "trace": "quality/idle-w7-a4.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 9.167150287558107,
+      "mean_decode_us": 109085.15390625001,
+      "median_decode_us": 107239.3125,
+      "p95_decode_us": 117605.625,
+      "total_decode_us": 6981449.850000001,
+      "median_prefill_us": 1040229.795,
+      "p95_prefill_us": 1059963.72,
+      "median_ttft_us": 1150868.7,
+      "median_end_to_end_us": 2818336.6950000003,
+      "peak_rss_bytes": 1187389440,
+      "perplexity": 41.2219776337535,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12480.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "multi-scored",
+      "trace": "quality/idle-multi-scored.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 10.78417013974938,
+      "mean_decode_us": 92728.50734375001,
+      "median_decode_us": 92168.771,
+      "p95_decode_us": 96471.289,
+      "total_decode_us": 5934624.470000001,
+      "median_prefill_us": 1050717.445,
+      "p95_prefill_us": 1054303.72,
+      "median_ttft_us": 1145662.3,
+      "median_end_to_end_us": 2562973.6950000003,
+      "peak_rss_bytes": 1892302848,
+      "perplexity": 25.88057240084374,
+      "resident_variant_bytes": 1054212096,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12625.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w7-abf16",
+      "trace": "quality/idle-w7-abf16.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 9.227714307219802,
+      "mean_decode_us": 108369.19812500001,
+      "median_decode_us": 107330.744,
+      "p95_decode_us": 116648.336,
+      "total_decode_us": 6935628.680000001,
+      "median_prefill_us": 1034221.405,
+      "p95_prefill_us": 1081247.55,
+      "median_ttft_us": 1149284.42,
+      "median_end_to_end_us": 2811202.605,
+      "peak_rss_bytes": 1187459072,
+      "perplexity": 26.282406042061044,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 13535.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w6-a4",
+      "trace": "quality/idle-w6-a4.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 9.723098048003294,
+      "mean_decode_us": 102847.8778125,
+      "median_decode_us": 100678.277,
+      "p95_decode_us": 113666.423,
+      "total_decode_us": 6582264.18,
+      "median_prefill_us": 1030244.04,
+      "p95_prefill_us": 1052276.2,
+      "median_ttft_us": 1134357.37,
+      "median_end_to_end_us": 2717864.58,
+      "peak_rss_bytes": 1187323904,
+      "perplexity": 35.17012910007646,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 11789.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w4-afp32",
+      "trace": "quality/idle-w4-afp32.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 11.450539247222443,
+      "mean_decode_us": 87332.1315625,
+      "median_decode_us": 86059.56,
+      "p95_decode_us": 95669.94,
+      "total_decode_us": 5589256.42,
+      "median_prefill_us": 1027240.3899999999,
+      "p95_prefill_us": 1043054.31,
+      "median_ttft_us": 1115615.535,
+      "median_end_to_end_us": 2453175.2199999997,
+      "peak_rss_bytes": 1187512320,
+      "perplexity": 24.929245571314365,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 11526.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w6-abf16",
+      "trace": "quality/idle-w6-abf16.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 9.626945555869877,
+      "mean_decode_us": 103875.10703125,
+      "median_decode_us": 102149.2765,
+      "p95_decode_us": 117380.312,
+      "total_decode_us": 6648006.85,
+      "median_prefill_us": 1033755.26,
+      "p95_prefill_us": 1049959.22,
+      "median_ttft_us": 1137753.1,
+      "median_end_to_end_us": 2736754.835,
+      "peak_rss_bytes": 1187426304,
+      "perplexity": 25.921403429542035,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12172.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w8-abf16",
+      "trace": "quality/idle-w8-abf16.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 8.15375464813861,
+      "mean_decode_us": 122642.88578125,
+      "median_decode_us": 119907.3395,
+      "p95_decode_us": 140423.767,
+      "total_decode_us": 7849144.69,
+      "median_prefill_us": 1043711.0049999999,
+      "p95_prefill_us": 1088199.0,
+      "median_ttft_us": 1185129.375,
+      "median_end_to_end_us": 3048212.965,
+      "peak_rss_bytes": 1187491840,
+      "perplexity": 25.990211342516876,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 13865.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w8-a8",
+      "trace": "quality/idle-w8-a8.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 8.215809442053661,
+      "mean_decode_us": 121716.55234375001,
+      "median_decode_us": 119224.083,
+      "p95_decode_us": 133914.507,
+      "total_decode_us": 7789859.350000001,
+      "median_prefill_us": 1041983.415,
+      "p95_prefill_us": 1063974.83,
+      "median_ttft_us": 1172460.99,
+      "median_end_to_end_us": 3034462.1950000003,
+      "peak_rss_bytes": 1187590144,
+      "perplexity": 24.4073648520682,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 13488.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "wfp32-abf16",
+      "trace": "quality/idle-wfp32-abf16.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 10.47322295704027,
+      "mean_decode_us": 95481.59187500001,
+      "median_decode_us": 95410.18400000001,
+      "p95_decode_us": 104670.746,
+      "total_decode_us": 6110821.880000001,
+      "median_prefill_us": 1050247.04,
+      "p95_prefill_us": 1054773.22,
+      "median_ttft_us": 1147617.315,
+      "median_end_to_end_us": 2601807.455,
+      "peak_rss_bytes": 1542062080,
+      "perplexity": 25.29271901745297,
+      "resident_variant_bytes": 704643072,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 14878.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w4-a8",
+      "trace": "quality/idle-w4-a8.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 11.568541714405352,
+      "mean_decode_us": 86441.31859375001,
+      "median_decode_us": 85252.8235,
+      "p95_decode_us": 90890.429,
+      "total_decode_us": 5532244.390000001,
+      "median_prefill_us": 1043632.895,
+      "p95_prefill_us": 1048702.54,
+      "median_ttft_us": 1131305.52,
+      "median_end_to_end_us": 2455759.835,
+      "peak_rss_bytes": 1187528704,
+      "perplexity": 25.283268261152305,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 10700.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w3-a8",
+      "trace": "quality/idle-w3-a8.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 12.321769977282775,
+      "mean_decode_us": 81157.1715625,
+      "median_decode_us": 80280.405,
+      "p95_decode_us": 84444.295,
+      "total_decode_us": 5194058.98,
+      "median_prefill_us": 1039130.305,
+      "p95_prefill_us": 1054572.43,
+      "median_ttft_us": 1124068.92,
+      "median_end_to_end_us": 2368968.1799999997,
+      "peak_rss_bytes": 1187430400,
+      "perplexity": 26.710438976781514,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 10053.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w5-a8",
+      "trace": "quality/idle-w5-a8.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 10.617954006600167,
+      "mean_decode_us": 94180.1028125,
+      "median_decode_us": 93223.62700000001,
+      "p95_decode_us": 100414.516,
+      "total_decode_us": 6027526.58,
+      "median_prefill_us": 1035646.75,
+      "p95_prefill_us": 1054353.44,
+      "median_ttft_us": 1131488.355,
+      "median_end_to_end_us": 2571430.395,
+      "peak_rss_bytes": 1187332096,
+      "perplexity": 26.83364812887429,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 11766.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "stock",
+      "trace": "quality/idle-stock.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 24.826047059394426,
+      "mean_decode_us": 40280.274890625005,
+      "median_decode_us": 39827.238,
+      "p95_decode_us": 41557.528,
+      "total_decode_us": 2577937.5930000003,
+      "median_prefill_us": 921601.031,
+      "p95_prefill_us": 960660.673,
+      "median_ttft_us": 962905.271,
+      "median_end_to_end_us": 1598180.635,
+      "peak_rss_bytes": 1044029440,
+      "perplexity": 24.692340706221906,
+      "resident_variant_bytes": 0,
+      "activation_buffer_bytes": 0,
+      "monitor_background_sample_us": 0.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w4-a6",
+      "trace": "quality/idle-w4-a6.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 11.46970282747297,
+      "mean_decode_us": 87186.21703125,
+      "median_decode_us": 85520.7665,
+      "p95_decode_us": 97721.203,
+      "total_decode_us": 5579917.89,
+      "median_prefill_us": 1032404.4450000001,
+      "p95_prefill_us": 1062233.4,
+      "median_ttft_us": 1119742.23,
+      "median_end_to_end_us": 2466142.81,
+      "peak_rss_bytes": 1187360768,
+      "perplexity": 28.455684263688987,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 11634.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w3-a4",
+      "trace": "quality/idle-w3-a4.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 12.046230813808194,
+      "mean_decode_us": 83013.518125,
+      "median_decode_us": 81886.911,
+      "p95_decode_us": 88981.826,
+      "total_decode_us": 5312865.16,
+      "median_prefill_us": 1034817.165,
+      "p95_prefill_us": 1070051.86,
+      "median_ttft_us": 1119928.5550000002,
+      "median_end_to_end_us": 2400697.9450000003,
+      "peak_rss_bytes": 1187475456,
+      "perplexity": 49.14801180209435,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 10261.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w8-afp32",
+      "trace": "quality/idle-w8-afp32.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 8.227988161771188,
+      "mean_decode_us": 121536.39265625001,
+      "median_decode_us": 119923.807,
+      "p95_decode_us": 131922.369,
+      "total_decode_us": 7778329.130000001,
+      "median_prefill_us": 1053120.605,
+      "p95_prefill_us": 1089291.57,
+      "median_ttft_us": 1183862.415,
+      "median_end_to_end_us": 3028391.48,
+      "peak_rss_bytes": 1187463168,
+      "perplexity": 25.54539144288562,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 13826.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w3-afp32",
+      "trace": "quality/idle-w3-afp32.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 12.312027562012702,
+      "mean_decode_us": 81221.390625,
+      "median_decode_us": 80291.9995,
+      "p95_decode_us": 84808.485,
+      "total_decode_us": 5198169.0,
+      "median_prefill_us": 1044914.62,
+      "p95_prefill_us": 1057298.48,
+      "median_ttft_us": 1127972.945,
+      "median_end_to_end_us": 2373882.24,
+      "peak_rss_bytes": 1187528704,
+      "perplexity": 26.27443626950445,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 10950.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w8-a4",
+      "trace": "quality/idle-w8-a4.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 8.154826839011662,
+      "mean_decode_us": 122626.76078124999,
+      "median_decode_us": 120110.7665,
+      "p95_decode_us": 136900.538,
+      "total_decode_us": 7848112.6899999995,
+      "median_prefill_us": 1039709.1799999999,
+      "p95_prefill_us": 1044112.43,
+      "median_ttft_us": 1165153.925,
+      "median_end_to_end_us": 3040999.6799999997,
+      "peak_rss_bytes": 1187409920,
+      "perplexity": 48.9223388131657,
+      "resident_variant_bytes": 349569024,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 13979.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "wfp32-a8",
+      "trace": "quality/idle-wfp32-a8.tsv",
+      "status": "measured",
+      "decode_tokens": 64,
+      "decode_tokens_per_s": 10.650404936133857,
+      "mean_decode_us": 93893.14359375,
+      "median_decode_us": 93473.5065,
+      "p95_decode_us": 98157.491,
+      "total_decode_us": 6009161.19,
+      "median_prefill_us": 1029852.6100000001,
+      "p95_prefill_us": 1088048.59,
+      "median_ttft_us": 1131480.01,
+      "median_end_to_end_us": 2569019.6500000004,
+      "peak_rss_bytes": 1542000640,
+      "perplexity": 24.87248537061844,
+      "resident_variant_bytes": 704643072,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 12661.0,
+      "resident_variant_memory_ok": true,
+      "peak_memory_within_limit": true
+    }
+  ],
+  "comparisons": {
+    "idle": {
+      "fp32": {
+        "adaptive_speedup": 2.4577757082580827,
+        "paired_window_95_ci": [
+          2.441603300435117,
+          2.4787511477659847
+        ]
+      },
+      "w7-a8": {
+        "adaptive_speedup": 1.2067229773681027,
+        "paired_window_95_ci": [
+          1.1968293193475958,
+          1.2165176423738207
+        ]
+      },
+      "w6-a8": {
+        "adaptive_speedup": 1.090657860951394,
+        "paired_window_95_ci": [
+          1.0791357923775433,
+          1.1026869725685895
+        ]
+      },
+      "wfp32-afp32": {
+        "adaptive_speedup": 1.0273780659284073,
+        "paired_window_95_ci": [
+          1.0169689359790857,
+          1.036191001104452
+        ]
+      },
+      "bf16": {
+        "adaptive_speedup": 1.2378033011413103,
+        "paired_window_95_ci": [
+          1.2253020013190976,
+          1.255546211444306
+        ]
+      },
+      "w6-afp32": {
+        "adaptive_speedup": 1.0885421230368093,
+        "paired_window_95_ci": [
+          1.0794420939057257,
+          1.097737357340856
+        ]
+      },
+      "w5-afp32": {
+        "adaptive_speedup": 1.0197537840165982,
+        "paired_window_95_ci": [
+          1.0099291104759494,
+          1.034182987818261
+        ]
+      },
+      "w5-a4": {
+        "adaptive_speedup": 1.0268625455251423,
+        "paired_window_95_ci": [
+          1.0179403984126936,
+          1.0378505475558897
+        ]
+      },
+      "w7-afp32": {
+        "adaptive_speedup": 1.181997564540086,
+        "paired_window_95_ci": [
+          1.1658371456887162,
+          1.1994284922338647
+        ]
+      },
+      "w3-abf16": {
+        "adaptive_speedup": 0.886751880696505,
+        "paired_window_95_ci": [
+          0.8809995914722608,
+          0.8907245576710516
+        ]
+      },
+      "w4-a4": {
+        "adaptive_speedup": 0.9491470165423963,
+        "paired_window_95_ci": [
+          0.9322213037825797,
+          0.9697856463843869
+        ]
+      },
+      "wfp32-a4": {
+        "adaptive_speedup": 1.0289020865375833,
+        "paired_window_95_ci": [
+          1.0208562110137254,
+          1.039498265767683
+        ]
+      },
+      "w5-abf16": {
+        "adaptive_speedup": 1.0268128102804792,
+        "paired_window_95_ci": [
+          1.0203899650436796,
+          1.031032997287611
+        ]
+      },
+      "w4-abf16": {
+        "adaptive_speedup": 0.9363415525430878,
+        "paired_window_95_ci": [
+          0.9257613668474273,
+          0.9519714098652913
+        ]
+      },
+      "w7-a4": {
+        "adaptive_speedup": 1.176392859445747,
+        "paired_window_95_ci": [
+          1.1674259460615584,
+          1.18545358533618
+        ]
+      },
+      "multi-scored": {
+        "adaptive_speedup": 1.0,
+        "paired_window_95_ci": [
+          1.0,
+          1.0
+        ]
+      },
+      "w7-abf16": {
+        "adaptive_speedup": 1.1686718704882098,
+        "paired_window_95_ci": [
+          1.146370134346967,
+          1.1911092651572353
+        ]
+      },
+      "w6-a4": {
+        "adaptive_speedup": 1.1091290128421554,
+        "paired_window_95_ci": [
+          1.0829583582295121,
+          1.138530940722714
+        ]
+      },
+      "w4-afp32": {
+        "adaptive_speedup": 0.9418045654369769,
+        "paired_window_95_ci": [
+          0.9312248518477841,
+          0.9511719166677901
+        ]
+      },
+      "w6-abf16": {
+        "adaptive_speedup": 1.120206827509677,
+        "paired_window_95_ci": [
+          1.0969861741658562,
+          1.1450503258587459
+        ]
+      },
+      "w8-abf16": {
+        "adaptive_speedup": 1.32260174669485,
+        "paired_window_95_ci": [
+          1.3115705623026834,
+          1.3414762509458917
+        ]
+      },
+      "w8-a8": {
+        "adaptive_speedup": 1.3126120092987112,
+        "paired_window_95_ci": [
+          1.2856136003373848,
+          1.3398832865915253
+        ]
+      },
+      "wfp32-abf16": {
+        "adaptive_speedup": 1.0296897319941123,
+        "paired_window_95_ci": [
+          1.0159169702513609,
+          1.0436065853815173
+        ]
+      },
+      "w4-a8": {
+        "adaptive_speedup": 0.9321978868192817,
+        "paired_window_95_ci": [
+          0.9227638140995879,
+          0.9478600286091666
+        ]
+      },
+      "w3-a8": {
+        "adaptive_speedup": 0.8752127461908301,
+        "paired_window_95_ci": [
+          0.8660959932456685,
+          0.8842287673341647
+        ]
+      },
+      "w5-a8": {
+        "adaptive_speedup": 1.0156542525090893,
+        "paired_window_95_ci": [
+          1.0051290660088656,
+          1.0262895542833177
+        ]
+      },
+      "stock": {
+        "adaptive_speedup": 0.43438933769637494,
+        "paired_window_95_ci": [
+          0.42970303487267414,
+          0.43938177810042506
+        ]
+      },
+      "w4-a6": {
+        "adaptive_speedup": 0.9402309983061151,
+        "paired_window_95_ci": [
+          0.9373282547443074,
+          0.9422740452161481
+        ]
+      },
+      "w3-a4": {
+        "adaptive_speedup": 0.895231903359169,
+        "paired_window_95_ci": [
+          0.8851421763968922,
+          0.9038957303548993
+        ]
+      },
+      "w8-afp32": {
+        "adaptive_speedup": 1.3106691365763872,
+        "paired_window_95_ci": [
+          1.3016397469008105,
+          1.3180871538727768
+        ]
+      },
+      "w3-afp32": {
+        "adaptive_speedup": 0.8759052954870453,
+        "paired_window_95_ci": [
+          0.8673773026354278,
+          0.8902786408857394
+        ]
+      },
+      "w8-a4": {
+        "adaptive_speedup": 1.3224278519513466,
+        "paired_window_95_ci": [
+          1.3005675492050404,
+          1.3438896678844923
+        ]
+      },
+      "wfp32-a8": {
+        "adaptive_speedup": 1.0125596354709197,
+        "paired_window_95_ci": [
+          1.007348003352791,
+          1.017823940669245
+        ]
+      }
+    }
+  }
+}

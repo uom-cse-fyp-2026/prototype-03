@@ -1,0 +1,1226 @@
+{
+  "conditions": {
+    "idle": {
+      "trace": "quality/idle-multi-scored-selection.tsv",
+      "timing": {
+        "decode_tokens": 64,
+        "decode_tokens_per_s": 10.513281412803144,
+        "mean_decode_us": 95117.78109374999,
+        "median_decode_us": 93388.48000000001,
+        "p95_decode_us": 104104.377,
+        "total_decode_us": 6087537.989999999,
+        "median_prefill_us": 1030404.7,
+        "p95_prefill_us": 1050659.11,
+        "median_ttft_us": 1123421.975,
+        "median_end_to_end_us": 2597759.6500000004,
+        "peak_rss_bytes": 1892507648,
+        "perplexity": 25.80468189088607,
+        "resident_variant_bytes": 1054212096,
+        "activation_buffer_bytes": 4535552,
+        "monitor_background_sample_us": 14378.0,
+        "resident_variant_memory_ok": true,
+        "projection_executions": 3584,
+        "median_kernel_us": 734.7855,
+        "median_dispatch_us": 0.8145,
+        "median_projection_us": 736.0195,
+        "projection_wall_us": 3050415.127000003,
+        "overhead_breakdown_us": {
+          "activation_prepare": 4758.078999999995,
+          "feature": 16381.309999999967,
+          "lookup_and_score": 16650.871000000036,
+          "exclusive_dispatch": 2934.794000000005
+        },
+        "controller_us": 40725.054,
+        "controller_pct_of_decode": 0.6689905519587567,
+        "inspector_pct_of_decode": 0.5426197102057019,
+        "modeled_transition_penalty_us": 11.99546356344,
+        "median_switched_dispatch_us": 0.877,
+        "median_steady_dispatch_us": 0.8105,
+        "transitions": 170,
+        "fallback_count": 132,
+        "selection_frequency": {
+          "wfp32-afp32": 0.5306919642857143,
+          "wfp32-abf16": 0.3515625,
+          "wfp32-a8": 0.016741071428571428,
+          "wfp32-a4": 0.0,
+          "w3-afp32": 0.0,
+          "w3-abf16": 0.0,
+          "w3-a8": 0.0,
+          "w3-a4": 0.0,
+          "w4-afp32": 0.0,
+          "w4-abf16": 0.0,
+          "w4-a8": 0.0,
+          "w4-a4": 0.0,
+          "w5-afp32": 0.0390625,
+          "w5-abf16": 0.0,
+          "w5-a8": 0.06194196428571429,
+          "w5-a4": 0.0,
+          "w6-afp32": 0.0,
+          "w6-abf16": 0.0,
+          "w6-a8": 0.0,
+          "w6-a4": 0.0,
+          "w7-afp32": 0.0,
+          "w7-abf16": 0.0,
+          "w7-a8": 0.0,
+          "w7-a4": 0.0,
+          "w8-afp32": 0.0,
+          "w8-abf16": 0.0,
+          "w8-a8": 0.0,
+          "w8-a4": 0.0,
+          "w4-a6": 0.0
+        },
+        "hardware_samples": {
+          "0": 3584
+        }
+      },
+      "token_window_fingerprints": {
+        "wikitext-0": [
+          16.0,
+          256,
+          "800198638599317020"
+        ],
+        "wikitext-1": [
+          16.0,
+          256,
+          "5370824194605077549"
+        ],
+        "wikitext-2": [
+          16.0,
+          256,
+          "14293598609582546379"
+        ],
+        "wikitext-3": [
+          16.0,
+          256,
+          "3625201774422125029"
+        ]
+      },
+      "projection_executions": 3584,
+      "registered": [
+        "wfp32-afp32",
+        "wfp32-abf16",
+        "wfp32-a8",
+        "wfp32-a4",
+        "w3-afp32",
+        "w3-abf16",
+        "w3-a8",
+        "w3-a4",
+        "w4-afp32",
+        "w4-abf16",
+        "w4-a8",
+        "w4-a4",
+        "w5-afp32",
+        "w5-abf16",
+        "w5-a8",
+        "w5-a4",
+        "w6-afp32",
+        "w6-abf16",
+        "w6-a8",
+        "w6-a4",
+        "w7-afp32",
+        "w7-abf16",
+        "w7-a8",
+        "w7-a4",
+        "w8-afp32",
+        "w8-abf16",
+        "w8-a8",
+        "w8-a4",
+        "w4-a6"
+      ],
+      "loaded_configurations": [
+        "wfp32-afp32",
+        "wfp32-abf16",
+        "wfp32-a8",
+        "wfp32-a4",
+        "w3-afp32",
+        "w3-abf16",
+        "w3-a8",
+        "w3-a4",
+        "w4-afp32",
+        "w4-abf16",
+        "w4-a8",
+        "w4-a4",
+        "w5-afp32",
+        "w5-abf16",
+        "w5-a8",
+        "w5-a4",
+        "w6-afp32",
+        "w6-abf16",
+        "w6-a8",
+        "w6-a4",
+        "w7-afp32",
+        "w7-abf16",
+        "w7-a8",
+        "w7-a4",
+        "w8-afp32",
+        "w8-abf16",
+        "w8-a8",
+        "w8-a4",
+        "w4-a6"
+      ],
+      "calibrated_configurations_observed": [
+        "wfp32-afp32",
+        "wfp32-abf16",
+        "wfp32-a8",
+        "wfp32-a4",
+        "w3-afp32",
+        "w3-abf16",
+        "w3-a8",
+        "w3-a4",
+        "w4-afp32",
+        "w4-abf16",
+        "w4-a8",
+        "w4-a4",
+        "w5-afp32",
+        "w5-abf16",
+        "w5-a8",
+        "w5-a4",
+        "w6-afp32",
+        "w6-abf16",
+        "w6-a8",
+        "w6-a4",
+        "w7-afp32",
+        "w7-abf16",
+        "w7-a8",
+        "w7-a4",
+        "w8-afp32",
+        "w8-abf16",
+        "w8-a8",
+        "w8-a4",
+        "w4-a6"
+      ],
+      "eligible_configurations_observed": [
+        "wfp32-afp32",
+        "wfp32-abf16",
+        "wfp32-a8",
+        "w4-afp32",
+        "w4-abf16",
+        "w4-a8",
+        "w5-afp32",
+        "w5-abf16",
+        "w5-a8",
+        "w6-afp32",
+        "w6-abf16",
+        "w6-a8",
+        "w7-afp32",
+        "w7-abf16",
+        "w7-a8",
+        "w8-afp32",
+        "w8-abf16",
+        "w8-a8",
+        "w4-a6"
+      ],
+      "selected_configurations": [
+        "wfp32-afp32",
+        "wfp32-abf16",
+        "wfp32-a8",
+        "w5-afp32",
+        "w5-a8"
+      ],
+      "candidate_decision_counts": {
+        "loaded": {
+          "wfp32-afp32": 3584,
+          "wfp32-abf16": 3584,
+          "wfp32-a8": 3584,
+          "wfp32-a4": 3584,
+          "w3-afp32": 3584,
+          "w3-abf16": 3584,
+          "w3-a8": 3584,
+          "w3-a4": 3584,
+          "w4-afp32": 3584,
+          "w4-abf16": 3584,
+          "w4-a8": 3584,
+          "w4-a4": 3584,
+          "w5-afp32": 3584,
+          "w5-abf16": 3584,
+          "w5-a8": 3584,
+          "w5-a4": 3584,
+          "w6-afp32": 3584,
+          "w6-abf16": 3584,
+          "w6-a8": 3584,
+          "w6-a4": 3584,
+          "w7-afp32": 3584,
+          "w7-abf16": 3584,
+          "w7-a8": 3584,
+          "w7-a4": 3584,
+          "w8-afp32": 3584,
+          "w8-abf16": 3584,
+          "w8-a8": 3584,
+          "w8-a4": 3584,
+          "w4-a6": 3584
+        },
+        "calibrated": {
+          "wfp32-afp32": 3584,
+          "wfp32-abf16": 3584,
+          "wfp32-a8": 3584,
+          "wfp32-a4": 3584,
+          "w3-afp32": 3584,
+          "w3-abf16": 3584,
+          "w3-a8": 3584,
+          "w3-a4": 3584,
+          "w4-afp32": 3584,
+          "w4-abf16": 3584,
+          "w4-a8": 3584,
+          "w4-a4": 3584,
+          "w5-afp32": 3584,
+          "w5-abf16": 3584,
+          "w5-a8": 3584,
+          "w5-a4": 3584,
+          "w6-afp32": 3584,
+          "w6-abf16": 3584,
+          "w6-a8": 3584,
+          "w6-a4": 3584,
+          "w7-afp32": 3584,
+          "w7-abf16": 3584,
+          "w7-a8": 3584,
+          "w7-a4": 3584,
+          "w8-afp32": 3584,
+          "w8-abf16": 3584,
+          "w8-a8": 3584,
+          "w8-a4": 3584,
+          "w4-a6": 3584
+        },
+        "eligible": {
+          "wfp32-afp32": 3452,
+          "wfp32-abf16": 3452,
+          "wfp32-a8": 3452,
+          "wfp32-a4": 0,
+          "w3-afp32": 0,
+          "w3-abf16": 0,
+          "w3-a8": 0,
+          "w3-a4": 0,
+          "w4-afp32": 345,
+          "w4-abf16": 345,
+          "w4-a8": 268,
+          "w4-a4": 0,
+          "w5-afp32": 3452,
+          "w5-abf16": 3452,
+          "w5-a8": 3452,
+          "w5-a4": 0,
+          "w6-afp32": 3452,
+          "w6-abf16": 3452,
+          "w6-a8": 3452,
+          "w6-a4": 0,
+          "w7-afp32": 3452,
+          "w7-abf16": 3452,
+          "w7-a8": 3452,
+          "w7-a4": 0,
+          "w8-afp32": 3452,
+          "w8-abf16": 3452,
+          "w8-a8": 3452,
+          "w8-a4": 0,
+          "w4-a6": 21
+        },
+        "unloaded": {
+          "wfp32-afp32": 0,
+          "wfp32-abf16": 0,
+          "wfp32-a8": 0,
+          "wfp32-a4": 0,
+          "w3-afp32": 0,
+          "w3-abf16": 0,
+          "w3-a8": 0,
+          "w3-a4": 0,
+          "w4-afp32": 0,
+          "w4-abf16": 0,
+          "w4-a8": 0,
+          "w4-a4": 0,
+          "w5-afp32": 0,
+          "w5-abf16": 0,
+          "w5-a8": 0,
+          "w5-a4": 0,
+          "w6-afp32": 0,
+          "w6-abf16": 0,
+          "w6-a8": 0,
+          "w6-a4": 0,
+          "w7-afp32": 0,
+          "w7-abf16": 0,
+          "w7-a8": 0,
+          "w7-a4": 0,
+          "w8-afp32": 0,
+          "w8-abf16": 0,
+          "w8-a8": 0,
+          "w8-a4": 0,
+          "w4-a6": 0
+        },
+        "no_policy": {
+          "wfp32-afp32": 0,
+          "wfp32-abf16": 0,
+          "wfp32-a8": 0,
+          "wfp32-a4": 0,
+          "w3-afp32": 0,
+          "w3-abf16": 0,
+          "w3-a8": 0,
+          "w3-a4": 0,
+          "w4-afp32": 0,
+          "w4-abf16": 0,
+          "w4-a8": 0,
+          "w4-a4": 0,
+          "w5-afp32": 0,
+          "w5-abf16": 0,
+          "w5-a8": 0,
+          "w5-a4": 0,
+          "w6-afp32": 0,
+          "w6-abf16": 0,
+          "w6-a8": 0,
+          "w6-a4": 0,
+          "w7-afp32": 0,
+          "w7-abf16": 0,
+          "w7-a8": 0,
+          "w7-a4": 0,
+          "w8-afp32": 0,
+          "w8-abf16": 0,
+          "w8-a8": 0,
+          "w8-a4": 0,
+          "w4-a6": 0
+        },
+        "out_of_range": {
+          "wfp32-afp32": 132,
+          "wfp32-abf16": 132,
+          "wfp32-a8": 132,
+          "wfp32-a4": 0,
+          "w3-afp32": 0,
+          "w3-abf16": 0,
+          "w3-a8": 0,
+          "w3-a4": 0,
+          "w4-afp32": 11,
+          "w4-abf16": 11,
+          "w4-a8": 11,
+          "w4-a4": 0,
+          "w5-afp32": 132,
+          "w5-abf16": 132,
+          "w5-a8": 132,
+          "w5-a4": 0,
+          "w6-afp32": 132,
+          "w6-abf16": 132,
+          "w6-a8": 132,
+          "w6-a4": 0,
+          "w7-afp32": 132,
+          "w7-abf16": 132,
+          "w7-a8": 132,
+          "w7-a4": 0,
+          "w8-afp32": 132,
+          "w8-abf16": 132,
+          "w8-a8": 132,
+          "w8-a4": 0,
+          "w4-a6": 6
+        },
+        "error_budget": {
+          "wfp32-afp32": 0,
+          "wfp32-abf16": 0,
+          "wfp32-a8": 0,
+          "wfp32-a4": 0,
+          "w3-afp32": 0,
+          "w3-abf16": 0,
+          "w3-a8": 0,
+          "w3-a4": 0,
+          "w4-afp32": 348,
+          "w4-abf16": 348,
+          "w4-a8": 425,
+          "w4-a4": 0,
+          "w5-afp32": 0,
+          "w5-abf16": 0,
+          "w5-a8": 0,
+          "w5-a4": 0,
+          "w6-afp32": 0,
+          "w6-abf16": 0,
+          "w6-a8": 0,
+          "w6-a4": 0,
+          "w7-afp32": 0,
+          "w7-abf16": 0,
+          "w7-a8": 0,
+          "w7-a4": 0,
+          "w8-afp32": 0,
+          "w8-abf16": 0,
+          "w8-a8": 0,
+          "w8-a4": 0,
+          "w4-a6": 421
+        },
+        "impossible": {
+          "wfp32-afp32": 0,
+          "wfp32-abf16": 0,
+          "wfp32-a8": 0,
+          "wfp32-a4": 3584,
+          "w3-afp32": 3584,
+          "w3-abf16": 3584,
+          "w3-a8": 3584,
+          "w3-a4": 3584,
+          "w4-afp32": 2880,
+          "w4-abf16": 2880,
+          "w4-a8": 2880,
+          "w4-a4": 3584,
+          "w5-afp32": 0,
+          "w5-abf16": 0,
+          "w5-a8": 0,
+          "w5-a4": 3584,
+          "w6-afp32": 0,
+          "w6-abf16": 0,
+          "w6-a8": 0,
+          "w6-a4": 3584,
+          "w7-afp32": 0,
+          "w7-abf16": 0,
+          "w7-a8": 0,
+          "w7-a4": 3584,
+          "w8-afp32": 0,
+          "w8-abf16": 0,
+          "w8-a8": 0,
+          "w8-a4": 3584,
+          "w4-a6": 3136
+        },
+        "invalid_cost": {
+          "wfp32-afp32": 0,
+          "wfp32-abf16": 0,
+          "wfp32-a8": 0,
+          "wfp32-a4": 0,
+          "w3-afp32": 0,
+          "w3-abf16": 0,
+          "w3-a8": 0,
+          "w3-a4": 0,
+          "w4-afp32": 0,
+          "w4-abf16": 0,
+          "w4-a8": 0,
+          "w4-a4": 0,
+          "w5-afp32": 0,
+          "w5-abf16": 0,
+          "w5-a8": 0,
+          "w5-a4": 0,
+          "w6-afp32": 0,
+          "w6-abf16": 0,
+          "w6-a8": 0,
+          "w6-a4": 0,
+          "w7-afp32": 0,
+          "w7-abf16": 0,
+          "w7-a8": 0,
+          "w7-a4": 0,
+          "w8-afp32": 0,
+          "w8-abf16": 0,
+          "w8-a8": 0,
+          "w8-a4": 0,
+          "w4-a6": 0
+        },
+        "selected": {
+          "wfp32-afp32": 1902,
+          "wfp32-abf16": 1260,
+          "wfp32-a8": 60,
+          "wfp32-a4": 0,
+          "w3-afp32": 0,
+          "w3-abf16": 0,
+          "w3-a8": 0,
+          "w3-a4": 0,
+          "w4-afp32": 0,
+          "w4-abf16": 0,
+          "w4-a8": 0,
+          "w4-a4": 0,
+          "w5-afp32": 140,
+          "w5-abf16": 0,
+          "w5-a8": 222,
+          "w5-a4": 0,
+          "w6-afp32": 0,
+          "w6-abf16": 0,
+          "w6-a8": 0,
+          "w6-a4": 0,
+          "w7-afp32": 0,
+          "w7-abf16": 0,
+          "w7-a8": 0,
+          "w7-a4": 0,
+          "w8-afp32": 0,
+          "w8-abf16": 0,
+          "w8-a8": 0,
+          "w8-a4": 0,
+          "w4-a6": 0
+        },
+        "lower_score": {
+          "wfp32-afp32": 1682,
+          "wfp32-abf16": 2192,
+          "wfp32-a8": 3392,
+          "wfp32-a4": 0,
+          "w3-afp32": 0,
+          "w3-abf16": 0,
+          "w3-a8": 0,
+          "w3-a4": 0,
+          "w4-afp32": 345,
+          "w4-abf16": 345,
+          "w4-a8": 268,
+          "w4-a4": 0,
+          "w5-afp32": 3312,
+          "w5-abf16": 3452,
+          "w5-a8": 3230,
+          "w5-a4": 0,
+          "w6-afp32": 3452,
+          "w6-abf16": 3452,
+          "w6-a8": 3452,
+          "w6-a4": 0,
+          "w7-afp32": 3452,
+          "w7-abf16": 3452,
+          "w7-a8": 3452,
+          "w7-a4": 0,
+          "w8-afp32": 3452,
+          "w8-abf16": 3452,
+          "w8-a8": 3452,
+          "w8-a4": 0,
+          "w4-a6": 21
+        }
+      },
+      "candidates_considered_histogram": {
+        "29": 3584
+      },
+      "eligible_candidate_histogram": {
+        "0": 132,
+        "15": 3107,
+        "17": 77,
+        "18": 247,
+        "19": 21
+      },
+      "candidate_rejections": {
+        "unloaded": 0,
+        "no_policy": 0,
+        "out_of_range": 2019,
+        "error_budget": 1542,
+        "impossible": 47616,
+        "invalid_cost": 0
+      },
+      "precision": {
+        "counts": {
+          "wfp32-afp32": 1902,
+          "wfp32-abf16": 1260,
+          "wfp32-a8": 60,
+          "w5-afp32": 140,
+          "w5-a8": 222,
+          "wfp32-a4": 0,
+          "w3-afp32": 0,
+          "w3-abf16": 0,
+          "w3-a8": 0,
+          "w3-a4": 0,
+          "w4-afp32": 0,
+          "w4-abf16": 0,
+          "w4-a8": 0,
+          "w4-a4": 0,
+          "w5-abf16": 0,
+          "w5-a4": 0,
+          "w6-afp32": 0,
+          "w6-abf16": 0,
+          "w6-a8": 0,
+          "w6-a4": 0,
+          "w7-afp32": 0,
+          "w7-abf16": 0,
+          "w7-a8": 0,
+          "w7-a4": 0,
+          "w8-afp32": 0,
+          "w8-abf16": 0,
+          "w8-a8": 0,
+          "w8-a4": 0,
+          "w4-a6": 0
+        },
+        "percentages": {
+          "wfp32-afp32": 53.06919642857143,
+          "wfp32-abf16": 35.15625,
+          "wfp32-a8": 1.6741071428571428,
+          "w5-afp32": 3.90625,
+          "w5-a8": 6.194196428571429,
+          "wfp32-a4": 0.0,
+          "w3-afp32": 0.0,
+          "w3-abf16": 0.0,
+          "w3-a8": 0.0,
+          "w3-a4": 0.0,
+          "w4-afp32": 0.0,
+          "w4-abf16": 0.0,
+          "w4-a8": 0.0,
+          "w4-a4": 0.0,
+          "w5-abf16": 0.0,
+          "w5-a4": 0.0,
+          "w6-afp32": 0.0,
+          "w6-abf16": 0.0,
+          "w6-a8": 0.0,
+          "w6-a4": 0.0,
+          "w7-afp32": 0.0,
+          "w7-abf16": 0.0,
+          "w7-a8": 0.0,
+          "w7-a4": 0.0,
+          "w8-afp32": 0.0,
+          "w8-abf16": 0.0,
+          "w8-a8": 0.0,
+          "w8-a4": 0.0,
+          "w4-a6": 0.0
+        }
+      },
+      "weight": {
+        "counts": {
+          "wfp32": 3222,
+          "w5": 362
+        },
+        "percentages": {
+          "wfp32": 89.89955357142857,
+          "w5": 10.100446428571429
+        }
+      },
+      "activation": {
+        "counts": {
+          "afp32": 2042,
+          "abf16": 1260,
+          "a8": 282
+        },
+        "percentages": {
+          "afp32": 56.97544642857143,
+          "abf16": 35.15625,
+          "a8": 7.868303571428571
+        }
+      },
+      "by_layer_projection": {
+        "0.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "0.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "1.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "1.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "2.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "2.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "3.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "3.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "4.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "4.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "5.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "5.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "6.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "6.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "7.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "7.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "8.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "8.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "9.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "9.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "10.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "10.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "11.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "11.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "12.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "12.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "13.up": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "13.gate": {
+          "counts": {
+            "wfp32-afp32": 64
+          },
+          "percentages": {
+            "wfp32-afp32": 100.0
+          }
+        },
+        "14.up": {
+          "counts": {
+            "wfp32-abf16": 64
+          },
+          "percentages": {
+            "wfp32-abf16": 100.0
+          }
+        },
+        "14.gate": {
+          "counts": {
+            "wfp32-abf16": 64
+          },
+          "percentages": {
+            "wfp32-abf16": 100.0
+          }
+        },
+        "15.up": {
+          "counts": {
+            "wfp32-abf16": 64
+          },
+          "percentages": {
+            "wfp32-abf16": 100.0
+          }
+        },
+        "15.gate": {
+          "counts": {
+            "wfp32-abf16": 64
+          },
+          "percentages": {
+            "wfp32-abf16": 100.0
+          }
+        },
+        "16.up": {
+          "counts": {
+            "wfp32-abf16": 64
+          },
+          "percentages": {
+            "wfp32-abf16": 100.0
+          }
+        },
+        "16.gate": {
+          "counts": {
+            "wfp32-abf16": 64
+          },
+          "percentages": {
+            "wfp32-abf16": 100.0
+          }
+        },
+        "17.up": {
+          "counts": {
+            "wfp32-abf16": 63,
+            "wfp32-afp32": 1
+          },
+          "percentages": {
+            "wfp32-abf16": 98.4375,
+            "wfp32-afp32": 1.5625
+          }
+        },
+        "17.gate": {
+          "counts": {
+            "wfp32-abf16": 63,
+            "wfp32-afp32": 1
+          },
+          "percentages": {
+            "wfp32-abf16": 98.4375,
+            "wfp32-afp32": 1.5625
+          }
+        },
+        "18.up": {
+          "counts": {
+            "wfp32-abf16": 61,
+            "wfp32-afp32": 3
+          },
+          "percentages": {
+            "wfp32-abf16": 95.3125,
+            "wfp32-afp32": 4.6875
+          }
+        },
+        "18.gate": {
+          "counts": {
+            "wfp32-abf16": 61,
+            "wfp32-afp32": 3
+          },
+          "percentages": {
+            "wfp32-abf16": 95.3125,
+            "wfp32-afp32": 4.6875
+          }
+        },
+        "19.up": {
+          "counts": {
+            "wfp32-abf16": 62,
+            "wfp32-afp32": 2
+          },
+          "percentages": {
+            "wfp32-abf16": 96.875,
+            "wfp32-afp32": 3.125
+          }
+        },
+        "19.gate": {
+          "counts": {
+            "wfp32-abf16": 62,
+            "wfp32-afp32": 2
+          },
+          "percentages": {
+            "wfp32-abf16": 96.875,
+            "wfp32-afp32": 3.125
+          }
+        },
+        "20.up": {
+          "counts": {
+            "wfp32-abf16": 60,
+            "wfp32-afp32": 4
+          },
+          "percentages": {
+            "wfp32-abf16": 93.75,
+            "wfp32-afp32": 6.25
+          }
+        },
+        "20.gate": {
+          "counts": {
+            "wfp32-abf16": 60,
+            "wfp32-afp32": 4
+          },
+          "percentages": {
+            "wfp32-abf16": 93.75,
+            "wfp32-afp32": 6.25
+          }
+        },
+        "21.up": {
+          "counts": {
+            "wfp32-abf16": 56,
+            "wfp32-afp32": 8
+          },
+          "percentages": {
+            "wfp32-abf16": 87.5,
+            "wfp32-afp32": 12.5
+          }
+        },
+        "21.gate": {
+          "counts": {
+            "wfp32-abf16": 56,
+            "wfp32-afp32": 8
+          },
+          "percentages": {
+            "wfp32-abf16": 87.5,
+            "wfp32-afp32": 12.5
+          }
+        },
+        "22.up": {
+          "counts": {
+            "wfp32-abf16": 52,
+            "wfp32-afp32": 12
+          },
+          "percentages": {
+            "wfp32-abf16": 81.25,
+            "wfp32-afp32": 18.75
+          }
+        },
+        "22.gate": {
+          "counts": {
+            "wfp32-abf16": 52,
+            "wfp32-afp32": 12
+          },
+          "percentages": {
+            "wfp32-abf16": 81.25,
+            "wfp32-afp32": 18.75
+          }
+        },
+        "23.up": {
+          "counts": {
+            "wfp32-abf16": 54,
+            "wfp32-afp32": 10
+          },
+          "percentages": {
+            "wfp32-abf16": 84.375,
+            "wfp32-afp32": 15.625
+          }
+        },
+        "23.gate": {
+          "counts": {
+            "wfp32-abf16": 54,
+            "wfp32-afp32": 10
+          },
+          "percentages": {
+            "wfp32-abf16": 84.375,
+            "wfp32-afp32": 15.625
+          }
+        },
+        "24.up": {
+          "counts": {
+            "wfp32-abf16": 60,
+            "wfp32-afp32": 4
+          },
+          "percentages": {
+            "wfp32-abf16": 93.75,
+            "wfp32-afp32": 6.25
+          }
+        },
+        "24.gate": {
+          "counts": {
+            "wfp32-a8": 60,
+            "wfp32-afp32": 4
+          },
+          "percentages": {
+            "wfp32-a8": 93.75,
+            "wfp32-afp32": 6.25
+          }
+        },
+        "25.up": {
+          "counts": {
+            "w5-afp32": 19,
+            "w5-a8": 41,
+            "wfp32-afp32": 4
+          },
+          "percentages": {
+            "w5-afp32": 29.6875,
+            "w5-a8": 64.0625,
+            "wfp32-afp32": 6.25
+          }
+        },
+        "25.gate": {
+          "counts": {
+            "w5-a8": 60,
+            "wfp32-afp32": 4
+          },
+          "percentages": {
+            "w5-a8": 93.75,
+            "wfp32-afp32": 6.25
+          }
+        },
+        "26.up": {
+          "counts": {
+            "w5-afp32": 60,
+            "wfp32-afp32": 4
+          },
+          "percentages": {
+            "w5-afp32": 93.75,
+            "wfp32-afp32": 6.25
+          }
+        },
+        "26.gate": {
+          "counts": {
+            "w5-a8": 60,
+            "wfp32-afp32": 4
+          },
+          "percentages": {
+            "w5-a8": 93.75,
+            "wfp32-afp32": 6.25
+          }
+        },
+        "27.up": {
+          "counts": {
+            "w5-a8": 61,
+            "wfp32-afp32": 3
+          },
+          "percentages": {
+            "w5-a8": 95.3125,
+            "wfp32-afp32": 4.6875
+          }
+        },
+        "27.gate": {
+          "counts": {
+            "w5-afp32": 61,
+            "wfp32-afp32": 3
+          },
+          "percentages": {
+            "w5-afp32": 95.3125,
+            "wfp32-afp32": 4.6875
+          }
+        }
+      },
+      "by_observed_hardware": {
+        "0": {
+          "counts": {
+            "wfp32-afp32": 1902,
+            "wfp32-abf16": 1260,
+            "wfp32-a8": 60,
+            "w5-afp32": 140,
+            "w5-a8": 222
+          },
+          "percentages": {
+            "wfp32-afp32": 53.06919642857143,
+            "wfp32-abf16": 35.15625,
+            "wfp32-a8": 1.6741071428571428,
+            "w5-afp32": 3.90625,
+            "w5-a8": 6.194196428571429
+          }
+        }
+      },
+      "transitions": {
+        "precision": {
+          "w5-afp32 -> w5-a8": 12,
+          "wfp32-abf16 -> wfp32-afp32": 55,
+          "wfp32-a8 -> wfp32-afp32": 3,
+          "w5-a8 -> wfp32-afp32": 12,
+          "w5-afp32 -> wfp32-afp32": 6,
+          "wfp32-afp32 -> w5-a8": 11,
+          "wfp32-afp32 -> wfp32-abf16": 54,
+          "wfp32-afp32 -> wfp32-a8": 2,
+          "wfp32-afp32 -> w5-afp32": 5,
+          "w5-a8 -> w5-afp32": 10
+        },
+        "weight": {
+          "w5 -> wfp32": 18,
+          "wfp32 -> w5": 16
+        },
+        "activation": {
+          "afp32 -> a8": 25,
+          "abf16 -> afp32": 55,
+          "a8 -> afp32": 25,
+          "afp32 -> abf16": 54
+        }
+      },
+      "transition_counts": {
+        "precision": 170,
+        "weight": 34,
+        "activation": 159
+      },
+      "joint_weight_activation_transitions": 23,
+      "weight_only_transitions": 11,
+      "activation_only_transitions": 136,
+      "fallback_reasons": {
+        "no_eligible_candidate": 132
+      },
+      "fallback_percentage": 3.6830357142857144
+    }
+  },
+  "selections": "dataset-selections.csv",
+  "observed_hardware_codes": {
+    "-1": "unknown_or_stale",
+    "0": "normal",
+    "1": "contended",
+    "2": "low_memory"
+  }
+}

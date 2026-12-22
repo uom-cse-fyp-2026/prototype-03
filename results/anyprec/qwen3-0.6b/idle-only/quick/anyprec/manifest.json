@@ -1,0 +1,268 @@
+{
+  "identity": {
+    "model": "qwen3-0.6b",
+    "configuration": {
+      "repo": "Qwen/Qwen3-0.6B",
+      "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "architecture": "Qwen3ForCausalLM",
+      "gguf_architecture": "qwen3",
+      "hidden": 1024,
+      "intermediate": 3072,
+      "layers": 28,
+      "projections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "checkpoint": {
+        "model_type": "qwen3",
+        "hidden_act": "silu",
+        "head_dim": 128,
+        "num_attention_heads": 16,
+        "num_key_value_heads": 8,
+        "attention_bias": false,
+        "tie_word_embeddings": true,
+        "vocab_size": 151936,
+        "max_position_embeddings": 40960,
+        "rope_theta": 1000000,
+        "rms_norm_eps": 1e-06,
+        "torch_dtype": "bfloat16"
+      },
+      "all_layers": true
+    },
+    "assets": {
+      "deployment": "c0277e40038ed785834e4a0698877a9a3c9796582bf11aca891bed6c738bb8bb",
+      "reference": "b3314af73afc08afe683ff7772c536df84aa2970ab4ed0202976652151cf6bac",
+      "full_model_fp32": "28ae657f3305081f0cecabc9dab4d80e360b7c717c72690b73344175c2ddc660",
+      "variants": {
+        "wfp32.gguf": "8ba6ff63fb5076d7b850a5d9bff236ed86d62c1947d802245d3f90264e9a8ce0",
+        "parent.gguf": "1e3df560b55039a2c07bc622f1d2a8f254f661c6bea00d63b5bc41ae91044f02"
+      }
+    },
+    "binary_sha256": "1bf58ee07770c980a094c99edf99a3d9806430a13f6b9f9341eea4e73704b6d7",
+    "cpu": {
+      "model name": "Intel(R) Xeon(R) CPU E7-4820 v3 @ 1.90GHz",
+      "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid dca sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb invpcid_single pti intel_ppin ssbd ibrs ibpb stibp tpr_shadow vnmi flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm cqm xsaveopt cqm_llc cqm_occup_llc dtherm arat pln pts md_clear flush_l1d"
+    },
+    "machine": "x86_64",
+    "affinity": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9
+    ],
+    "threads": 8,
+    "context": 2048,
+    "policy_schema": 3,
+    "prompt_suite_sha256": "ed01c3ff17ddb5325cefd936a0ae22dcfafa7192af197d5a43f307dfcdb88403",
+    "host": "cse-ProLiant-DL580-Gen9",
+    "kernel": "5.15.0-69-generic",
+    "variant_id": "8745a9e54a47491910a6620802e6aa33228358260c5df150053a22e899623cea",
+    "weight_backend": "anyprec",
+    "mems_allowed": "0-3",
+    "cpu_topology": {
+      "1": {
+        "core": 1,
+        "socket": 0,
+        "node": 0,
+        "siblings": [
+          1,
+          41
+        ]
+      },
+      "2": {
+        "core": 2,
+        "socket": 0,
+        "node": 0,
+        "siblings": [
+          2,
+          42
+        ]
+      },
+      "3": {
+        "core": 3,
+        "socket": 0,
+        "node": 0,
+        "siblings": [
+          3,
+          43
+        ]
+      },
+      "4": {
+        "core": 4,
+        "socket": 0,
+        "node": 0,
+        "siblings": [
+          4,
+          44
+        ]
+      },
+      "5": {
+        "core": 5,
+        "socket": 0,
+        "node": 0,
+        "siblings": [
+          5,
+          45
+        ]
+      },
+      "7": {
+        "core": 7,
+        "socket": 0,
+        "node": 0,
+        "siblings": [
+          7,
+          47
+        ]
+      },
+      "8": {
+        "core": 8,
+        "socket": 0,
+        "node": 0,
+        "siblings": [
+          8,
+          48
+        ]
+      },
+      "9": {
+        "core": 9,
+        "socket": 0,
+        "node": 0,
+        "siblings": [
+          9,
+          49
+        ]
+      }
+    },
+    "git_head": "93e80aeba61b261a2b604a909ca83e5b89b8c3d6",
+    "workflow_sha256": {
+      "multi_precision.py": "52b6f0bfa38b3d51eedc4670b03c0a0f8381c09caa5436f8a9f763b7746ad1d2",
+      "llm_assets.py": "858936711cc65951bdfe31b32b42bf5d9e1eaf682faa9fbfdb410caaae888617",
+      "anyprec_export.py": "2adeed6d84e768c8b766d222a03e1559a6e1b57a11c628fdaf962c59384714e6",
+      "llm_experiment.py": "3c554b6043b771dce720f2b3935893cd0ccb78e7a18c4ff73989d34fa1c96181",
+      "scored.py": "a59f30a577cba2cdae111e64e9854580649302df68c1b9136d088159340bb4a8",
+      "experiment_cpu.py": "c481125a405716ead70b17a967c929895caa93d9f4ec59a6274735371515d111",
+      "multi_reporting.py": "d325e13ddb531d82767a758dbe08835a432935f8a30446ed48abf6354b7ec77e",
+      "cpu_preflight.py": "917bea9e67b7a03544b753c608b88aedd9402aa6950674ec4409a85698f01a37",
+      "weight_variants.hpp": "ba0ba41dc259c7c32ab7a29b61fa5cb773474b7050beea2fd9c45f020adda8ec",
+      "inspector.cpp": "9ae1e355a4d3fa953add13af30bac6e2c721f091bda168dae954a475ce28dea1",
+      "weight_variants.cpp": "175aee8c0d00f8e0b04d383160b300cbb04ead6c52ad156999e30ffb6d1cf206",
+      "multi.hpp": "f8cab4915779b9ed392ca3ae1f25a38fb6647584af8d705b7a71ca608789a4f7",
+      "inspector.hpp": "70a0e0f5202cb2dd5ba5d1da63024d350f9769d814e75e74a0035d43332a08d9",
+      "CMakeLists.txt": "459e379f428c8249ad754dd203b3f87ff4edd4035a697687763d173802a81fa4",
+      "runner.cpp": "998e0abbdf236e167bcc6b1d3d72139086a483562e4dabc3aa51543a3705ec1d",
+      "kernels.mlir": "7abaaf26381cf95ab791b8a6ba3ea4a8617c34a59def7854796e7cf6f3cd20a3",
+      "multi.cpp": "9fe5dce7e9322287b4e4894d9b58e6e6c0f656b0ca1d87557696f717f744667d",
+      "anyprec.hpp": "8207d532fae3412ef8bc64581fbe764f2de61c5ff1c89668cf009ecf64a9442b"
+    }
+  },
+  "profile": "quick",
+  "profile_settings": {
+    "calibration_prompts": 4,
+    "validation_prompts": 4,
+    "evaluation_prompts": 3,
+    "calibration_tokens": 8,
+    "decode_tokens": 8,
+    "transition_tokens": 32,
+    "quality_windows": 4,
+    "quality_tokens": 16,
+    "repetitions": 2,
+    "conditions": [
+      "idle"
+    ]
+  },
+  "combined_error_budget": 0.1,
+  "candidate_k": [
+    1,
+    5,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    25,
+    30,
+    40,
+    80,
+    160
+  ],
+  "predictors": [
+    "peak_rms",
+    "a8_residual"
+  ],
+  "validation_finalists": 3,
+  "variant_memory_mib": 1536,
+  "peak_memory_mib": null,
+  "quality_relative_limit": null,
+  "corpus_sha256": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08",
+  "corpus_source": "WikiText-2 raw test",
+  "quality_prefix": 256,
+  "split_ids": {
+    "fit": [
+      "communication-14",
+      "context-14",
+      "extraction-16",
+      "multilingual-14"
+    ],
+    "validation": [
+      "planning-3",
+      "reasoning-16",
+      "science-16",
+      "software-16"
+    ],
+    "evaluation": [
+      "communication-5",
+      "context-5",
+      "extraction-5"
+    ]
+  },
+  "cpu_settings": {
+    "samples": 4,
+    "wait_seconds": 120,
+    "max_idle_busy": 0.2,
+    "max_external": 0.1,
+    "max_steal": 0.05,
+    "min_memory_mib": 1024,
+    "bad_intervals": 3,
+    "retries": 2,
+    "numa_node": null,
+    "interval": 0.5,
+    "allow_busy": false
+  },
+  "min_phase_seconds": 0.75,
+  "seed": 4533
+}
