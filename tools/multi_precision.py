@@ -29,21 +29,21 @@ if __name__ == "__main__":
         raise SystemExit("Experiments need Python 3.11 or later. Run bash scripts/setup_toolchain.sh, then use bash ./nm.")
 
 from llm_assets import BINARY, BUILD, DEPS, MODELS, ROOT, WEIGHT_VARIANTS, atomic_json, locked, log, prepare, prepare_fp32, prepare_variants, sha_file
-from experiment_cpu import cpu_list, inventory, wait_for_allocation
+from experiment_cpu import cpu_list, initial_allocation, inventory
 from llm_experiment import atomic_tsv, corpus, group_ops, identity, native, paired_interval, prompts, request
 from scored import fit
 
 PROFILES = {
     "quick": {"calibration_prompts": 4, "validation_prompts": 4, "evaluation_prompts": 3, "calibration_tokens": 8,
               "decode_tokens": 8, "transition_tokens": 32, "quality_windows": 4, "quality_tokens": 16,
-              "repetitions": 2, "conditions": ["idle", "contended"]},
+              "repetitions": 2, "conditions": ["idle"]},
     "full": {"calibration_prompts": 36, "validation_prompts": 27, "evaluation_prompts": 45, "calibration_tokens": 24,
              "decode_tokens": 32, "transition_tokens": 128, "quality_windows": 32, "quality_tokens": 128,
-             "repetitions": 5, "conditions": ["idle", "contended"]},
+             "repetitions": 5, "conditions": ["idle"]},
 }
 KS = (1, 5, 10, 12, 14, 16, 18, 20, 25, 30, 40, 80, 160)
 FEATURES = ("peak_rms", "a8_residual")
-CONDITIONS = ("idle", "contended")
+STRESSES = ("clean", "spike", "mixed")
 FULL_MODEL_BASELINES = ("bf16", "fp32")
 MIN_SAMPLES = 16
 REFERENCE = "wfp32-afp32"
@@ -66,12 +66,14 @@ class Progress:
         start = time.monotonic()
         result = native(args, directory, label, *parameters, **options)
         self.done += 1
-        if before != output.stat().st_mtime_ns:
+        cached = before == output.stat().st_mtime_ns
+        if not cached:
             self.measured += 1
             self.run_seconds += time.monotonic() - start
         remaining = self.total - self.done
         eta = f", ETA {remaining * self.run_seconds / self.measured / 60:.1f} min" if remaining and self.measured else ""
-        log(f"{self.label} {self.done}/{self.total}, elapsed {(time.monotonic() - self.started) / 60:.1f} min{eta}")
+        elapsed = (time.monotonic() - self.started) / 60
+        log(f"{self.label} {self.done}/{self.total}{' (cached)' if cached else ''}, elapsed {elapsed:.1f} min{eta}")
         return result
 
 
@@ -223,6 +225,61 @@ def validate():
     subprocess.run([sys.executable, ROOT / "tests/test_llm_native.py", BUILD], check=True)
 
 
+def experiment_key(manifest):
+    return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+
+
+def check_idle_source(previous, current):
+    """Only raw idle probes from the known two-condition workflow are compatible."""
+    change = json.loads((ROOT / "configs/idle-probe-compat.json").read_text(encoding="utf-8"))
+    old = previous["identity"]
+    original = old["workflow_sha256"]
+    expected = {**previous,
+                "profile_settings": {**previous["profile_settings"], "conditions": ["idle"]},
+                "identity": {**old, "workflow_sha256": {**original, **change["after"]},
+                             "git_head": current["identity"]["git_head"]}}
+    if (old["git_head"] != change["from_commit"] or
+            previous["profile_settings"]["conditions"] != ["idle", "contended"] or
+            any(original.get(name) != digest for name, digest in change["before"].items()) or
+            current != expected):
+        raise ValueError("Incompatible idle probe source. Start a separate run without --reuse-idle-from.")
+
+
+def import_idle_probes(args, previous):
+    source_key = experiment_key(previous)
+    imported = []
+    for phase in ("correctness", "calibration"):
+        target = args.results / phase
+        target.mkdir(exist_ok=True)
+        for precision in args.configurations:
+            labels = ([precision] if phase == "correctness" else
+                      [f"{stage}-{precision}-idle-{stress}" for stage in ("fit", "validation") for stress in STRESSES])
+            for label in labels:
+                source = args.reuse_idle_from / phase
+                trace, cpu, metadata = (source / f"{label}{suffix}" for suffix in (".tsv", "-cpu.json", ".json"))
+                if (target / metadata.name).exists() or not all(p.is_file() for p in (trace, cpu, metadata)):
+                    continue
+                saved = json.loads(metadata.read_text(encoding="utf-8"))
+                activity = json.loads(cpu.read_text(encoding="utf-8"))
+                if (saved.get("mode") != "multi-probe" or saved.get("experiment") != source_key or
+                        saved.get("cpus") != args.cpus or activity.get("cpus") != args.cpus or
+                        not activity.get("attempts") or not activity["attempts"][-1].get("accepted") or
+                        saved.get("trace_sha256") != sha_file(trace)):
+                    continue
+                # native() also verifies the exact request, stress, model and options
+                # against the new invocation before consuming the cached measurement.
+                shutil.copyfile(trace, target / trace.name)
+                shutil.copyfile(cpu, target / cpu.name)
+                atomic_json(target / metadata.name, {**saved, "experiment": args.policy_key})
+                imported.append(f"{phase}/{label}")
+    if imported:
+        atomic_json(args.results / "idle-import.json", {"source": str(args.reuse_idle_from),
+                    "source_experiment": source_key, "probes": imported})
+    count = sum(label.startswith("calibration/") for label in imported)
+    log(f"Imported {count} idle calibration and {len(imported) - count} correctness probes. "
+        "Verifying requests before reuse.")
+
+
 def initialize(args):
     hardware = verify_hardware()
     config = MODELS[args.model]
@@ -283,13 +340,16 @@ def initialize(args):
         cpus["allowed"] = [cpu for cpu in cpus["allowed"] if cpus["topology"][cpu]["node"] == node]
         if len(cpus["allowed"]) < args.threads:
             raise ValueError(f"NUMA node {node} has fewer than {args.threads} allowed CPUs")
+    source = None
+    if args.reuse_idle_from is not None and previous is None:
+        source = json.loads((args.reuse_idle_from / "manifest.json").read_text(encoding="utf-8"))
     requested = cpu_list(args.cpu_list) if args.cpu_list else None
-    if previous:
-        saved_cpus = previous["identity"]["affinity"]
+    if previous or source:
+        saved_cpus = (previous or source)["identity"]["affinity"]
         if requested is not None and requested != saved_cpus:
             raise ValueError("CPU override differs from the frozen allocation. Use a new --results directory.")
         requested = saved_cpus
-    args.cpus, preflight = wait_for_allocation(args.cpu_information, args.cpu_settings, args.threads, requested)
+    args.cpus, preflight = initial_allocation(args, requested)
     if args.allow_busy_cpus:
         log(f"Best-effort CPU timing on CPUs {', '.join(map(str, args.cpus))}. External load will be recorded.")
     args.corpus = corpus(args)
@@ -317,15 +377,26 @@ def initialize(args):
                                                                        for key, rows in args.splits.items()},
                      "cpu_settings": args.cpu_settings, "min_phase_seconds": args.min_phase_seconds,
                      "seed": args.seed}
-    args.policy_key = hashlib.sha256(json.dumps(args.manifest, sort_keys=True).encode()).hexdigest()
-    args.results.mkdir(parents=True, exist_ok=True)
     if previous is not None and previous != args.manifest:
         raise ValueError("Results directory has a different experiment identity. Use a new --results directory.")
+    args.policy_key = experiment_key(args.manifest)
+    args.results.mkdir(parents=True, exist_ok=True)
+    if source is not None:
+        check_idle_source(source, args.manifest)
+    if previous is None:
+        atomic_json(manifest_path, args.manifest)
+    if source is not None:
+        import_idle_probes(args, source)
+    # Cooldowns change scheduling only, never the acceptance criteria.
+    with (args.results / "cpu-recovery.jsonl").open("a", encoding="utf-8") as history:
+        history.write(json.dumps({"started_utc": datetime.now(timezone.utc).isoformat(),
+                                  "command": args.command, "git_head": runtime["git_head"],
+                                  "workflow_sha256": runtime["workflow_sha256"],
+                                  "experiment": args.policy_key, "recovery_seconds": args.cpu_recovery_seconds}) + "\n")
     cpu_path = args.results / "cpu-selection.json"
     if not cpu_path.exists():
         atomic_json(cpu_path, {"selected": args.cpus, "information": args.cpu_information, "preflight": preflight,
                               "allow_busy": args.allow_busy_cpus})
-    atomic_json(manifest_path, args.manifest)
     (args.results / "lscpu.txt").write_text(hardware, encoding="utf-8")
     atomic_json(args.results / "variants.json", variants)
     atomic_json(args.results / "weight-memory.json", memory)
@@ -503,6 +574,13 @@ def frozen_policy(args):
     return saved
 
 
+def calibration_workloads(profile):
+    conditions = [condition for condition in profile["conditions"] if condition != "transition"]
+    fit = [(hardware, "clean") for hardware in range(len(conditions))]
+    fit.extend((0, stress) for stress in STRESSES if stress != "clean")
+    return conditions, fit
+
+
 def calibrate(args):
     saved = frozen_policy(args)
     if saved:
@@ -513,19 +591,20 @@ def calibrate(args):
     tokens = profile["calibration_tokens"]
     directory = args.results / "calibration"
     directory.mkdir(exist_ok=True)
-    expected = 4 * len(args.configurations) * len(MODELS[args.model]["projections"])
-    progress = Progress("Predictor fitting and validation", 10 * len(args.configurations))
+    conditions, fit_work = calibration_workloads(profile)
+    expected = 2 * len(conditions) * len(args.configurations) * len(MODELS[args.model]["projections"])
+    batches = len(fit_work) + len(conditions) * len(STRESSES)
+    progress = Progress("Predictor fitting and validation", batches * len(args.configurations))
     grids, missing, diagnostics, datasets = defaultdict(list), defaultdict(list), defaultdict(list), {}
-    stresses = ("clean", "spike", "mixed")
     for precision in args.configurations:
         fit_data = {}
-        for hardware, stress in ((0, "clean"), (1, "clean"), (0, "spike"), (0, "mixed")):
-            condition = CONDITIONS[hardware]
+        for hardware, stress in fit_work:
+            condition = conditions[hardware]
             _, operations = probe(args, "calibration", f"{precision}", f"fit-{precision}-{condition}-{stress}",
                                   fit_rows, tokens, condition, stress, progress)
             fit_data[hardware, stress] = group_ops(operations)
-        for hardware, condition in enumerate(CONDITIONS):
-            for stress in stresses:
+        for hardware, condition in enumerate(conditions):
+            for stress in STRESSES:
                 _, operations = probe(args, "calibration", precision, f"validation-{precision}-{condition}-{stress}",
                                       validation, tokens, condition, stress, progress)
                 keys = [projection_key(row) for row in operations]
@@ -1203,7 +1282,8 @@ def print_plan(args):
     fit, valid, evaluation = (profile[f"{key}_prompts"] for key in ("calibration", "validation", "evaluation"))
     tokens = profile["calibration_tokens"]
     configurations = 29 if args.weight_backend == "anyprec" else 21
-    calibration_decode = configurations * (4 * fit + 6 * valid) * tokens
+    calibration_conditions, fit_work = calibration_workloads(profile)
+    calibration_decode = configurations * (len(fit_work) * fit + len(calibration_conditions) * len(STRESSES) * valid) * tokens
     conditions = profile["conditions"]
     quality_decode = (configurations + 5) * len(conditions) * profile["quality_windows"] * profile["quality_tokens"]
     static_validation_decode, adaptive_validation_decode, timing_decode, audit_decode = 0, 0, 0, 0
@@ -1220,7 +1300,7 @@ def print_plan(args):
     total = calibration_decode + static_validation_decode + adaptive_validation_decode + quality_decode + timing_decode + audit_decode
     projection_count = 2 * len(MODELS[args.model]["projections"])
     trace_gib = (total - quality_decode) * projection_count * 260 / 1024 ** 3
-    log(f"{args.profile} plan: {total:,} scored tokens across the core stages at the initial shortlist size. "
+    log(f"{args.profile} plan ({', '.join(conditions)}): {total:,} scored tokens across the core stages at the initial shortlist size. "
         f"At {args.estimated_decode_tps:g} scored tokens/s this is {total / args.estimated_decode_tps / 3600:.1f} decode hours. "
         f"Raw projection traces are on the order of {trace_gib:.1f} GiB at 260 bytes per row. "
         "Reference audits, prefill, model loading, CPU observation, longer shortlists and repeated runs can extend the wall time.")
@@ -1233,6 +1313,7 @@ def parser():
     command.add_argument("--model", choices=MODELS, default="qwen3-0.6b")
     command.add_argument("--profile", choices=PROFILES, default="quick")
     command.add_argument("--results", type=Path)
+    command.add_argument("--reuse-idle-from", type=Path, help="import verified idle probes from a previous two-condition run")
     default_threads = min(8, len(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else 8
     command.add_argument("--threads", type=int, default=default_threads)
     command.add_argument("--context", type=int, default=2048)
@@ -1253,6 +1334,8 @@ def parser():
     command.add_argument("--quality-tokens", type=int)
     command.add_argument("--quality-prefix", type=int, default=256)
     command.add_argument("--transition-tokens", type=int)
+    command.add_argument("--include-contention", action="store_true",
+                         help="explicitly enable artificial CPU contention during fitting and evaluation")
     command.add_argument("--include-transition", action="store_true",
                          help="also benchmark the four-phase transitioning workload")
     command.add_argument("--min-phase-seconds", type=float, default=.75)
@@ -1269,6 +1352,8 @@ def parser():
     command.add_argument("--cpu-min-memory-mib", type=int, default=1024)
     command.add_argument("--cpu-bad-intervals", type=int, default=3)
     command.add_argument("--cpu-retries", type=int, default=2)
+    command.add_argument("--cpu-recovery-seconds", type=int, default=7200,
+                         help="extra time per batch for cooldown and strict CPU rechecks, 0 disables recovery")
     command.add_argument("--estimated-decode-tps", type=float, default=10,
                          help="planning assumption for the plan command")
     command.add_argument("--seed", type=int, default=4533)
@@ -1296,6 +1381,8 @@ def main():
         if value is not None:
             args.profile_settings[key] = value
     profile = args.profile_settings
+    if args.include_contention or args.include_transition:
+        profile["conditions"] = [*profile["conditions"], "contended"]
     if args.include_transition:
         profile["conditions"] = [*profile["conditions"], "transition"]
     args.cpu_settings = {key: getattr(args, f"cpu_{key}") for key in (
@@ -1317,7 +1404,7 @@ def main():
             not math.isfinite(args.min_phase_seconds) or args.min_phase_seconds < 0 or
             not math.isfinite(args.cpu_sample_interval) or args.cpu_sample_interval <= 0 or
             not math.isfinite(args.cpu_wait_seconds) or args.cpu_wait_seconds < 0 or args.cpu_samples < 2 or
-            args.cpu_bad_intervals < 1 or args.cpu_retries < 0 or args.cpu_min_memory_mib < 1 or
+            args.cpu_bad_intervals < 1 or args.cpu_retries < 0 or args.cpu_recovery_seconds < 0 or args.cpu_min_memory_mib < 1 or
             any(not 0 <= args.cpu_settings[key] <= 1 for key in ("max_idle_busy", "max_external", "max_steal")) or
             not math.isfinite(args.estimated_decode_tps) or args.estimated_decode_tps <= 0):
         raise ValueError("Invalid experiment, scoring, memory, quality or CPU monitoring configuration")

@@ -46,7 +46,7 @@ def setup():
 
 def options(argv):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("task", choices=("setup", "quick", "full", "compare", "all"))
+    parser.add_argument("task", choices=("setup", "quick", "full", "compare", "all", "resume"))
     parser.add_argument("--profile", choices=multi.PROFILES)
     parser.add_argument("--results", type=Path)
     suite, extra = parser.parse_known_args(argv)
@@ -57,6 +57,8 @@ def options(argv):
     native = multi.parser()
     native.allow_abbrev = False
     args = native.parse_args(["quick", *extra])
+    if args.include_contention or args.include_transition or args.condition != "idle":
+        parser.error("AnyPrecision VM suites use idle workloads only")
     if args.precision:
         parser.error("Use just ap force --precision NAME for one precision")
     root = suite.results or assets.ROOT / "results" / "anyprec" / args.model
@@ -80,12 +82,16 @@ def combine(directory, backends):
     print(f"Combined results saved in {output}")
 
 
-def experiment(profile, directory, backends, extra, cpu_list):
+def experiment(profile, directory, backends, extra, cpu_list, legacy_directory=None):
     first = None
     for backend in backends:
         target = directory / backend
         flags = ["--weight-backend", backend, "--profile", profile, "--results", target,
                  "--measure-preparation", *extra]
+        if legacy_directory and not (target / "manifest.json").exists():
+            legacy = legacy_directory / backend
+            if (legacy / "manifest.json").is_file():
+                flags.extend(["--reuse-idle-from", legacy])
         if first and not cpu_list:
             flags.extend(["--cpu-list", ",".join(map(str, first["identity"]["affinity"]))])
         print(f"Running {backend} {profile} in {target}", flush=True)
@@ -109,11 +115,19 @@ def main(argv):
         setup()
     if suite.task == "setup":
         return
-    paired = suite.task in ("all", "compare")
-    profiles = ("quick", "full") if suite.task == "all" else (suite.profile or ("quick" if paired else suite.task),)
-    backends = ("anyprec", "ggml") if paired else ("anyprec",)
+    if suite.task == "resume" and not any((path / "quick/anyprec/manifest.json").is_file()
+                                         for path in (root, root / "idle-only")):
+        raise ValueError(f"No quick AnyPrecision run under {root}. Check --results or start with just ap-all.")
+    if suite.task in ("all", "resume"):
+        profiles = ("quick", "full")
+    elif suite.task == "compare":
+        profiles = (suite.profile or "quick",)
+    else:
+        profiles = (suite.task,)
+    backends = ("anyprec",) if suite.task in ("quick", "full") else ("anyprec", "ggml")
     for profile in profiles:
-        experiment(profile, root / profile, backends, extra, args.cpu_list)
+        legacy = root / profile if suite.task == "resume" else None
+        experiment(profile, root / "idle-only" / profile, backends, extra, args.cpu_list, legacy)
 
 
 if __name__ == "__main__":

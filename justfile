@@ -24,6 +24,10 @@ run *args:
 ap-all *args:
     @/usr/bin/python3 tools/jobs.py start --detach ap-suite all "$@"
 
+# Continue a paired quick and full run without reinstalling or rebuilding the frozen runner.
+ap-resume *args:
+    @/usr/bin/python3 tools/jobs.py start --detach ap-suite resume "$@"
+
 # Set up the VM, build the runner and run offline checks without downloading a model.
 ap-setup:
     @/usr/bin/python3 tools/jobs.py start --detach ap-suite setup

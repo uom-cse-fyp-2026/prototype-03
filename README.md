@@ -1,6 +1,6 @@
 # NeuroMinds Prototype 03
 
-Prototype 03 runs the complete Qwen3-0.6B decoder on the CPU and selects among 21 GGML or 29 AnyPrecision weight and activation configurations at 56 FFN gate and up projections per decoded token. The flat inspector uses a shared hardware snapshot and rejects candidates before computing the activation descriptor. The experiment compares 25 modes with GGML or 33 with AnyPrecision on WikiText-2 under idle and controlled CPU contention.
+Prototype 03 runs the complete Qwen3-0.6B decoder on the CPU and selects among 21 GGML or 29 AnyPrecision weight and activation configurations at 56 FFN gate and up projections per decoded token. The flat inspector uses a shared hardware snapshot and rejects candidates before computing the activation descriptor. The experiment compares 25 modes with GGML or 33 with AnyPrecision on WikiText-2 without launching competing CPU workloads.
 
 Use `--weight-backend anyprec` with `llm-multi` to select W3 through W8 independently for each gate and up projection from one shared packed parent. GGML is the default. See [AnyPrecision setup and commands](docs/multi-precision.md#anyprecision-weights) for the pinned `anyprec-cpu` dependency and offline test.
 
@@ -30,7 +30,19 @@ just ap-all --threads 8
 just status
 ```
 
-This sets up the toolchain, builds the runner, prepares the pinned AnyPrecision dependency, runs offline tests and prepares the model. It runs the quick profile first and then the full profile. Each profile validates the checkpoint, calibrates and benchmarks AnyPrecision and GGML in sequence, including the stock, BF16 and FP32 controls. The second backend reuses the first backend's CPU IDs. Both test idle and controlled contention by default. Add `--allow-busy-cpus` on a shared VM for best-effort timing.
+This sets up the toolchain, builds the runner, prepares the pinned AnyPrecision dependency, runs offline tests and prepares the model. It runs the quick profile first and then the full profile. Each profile validates the checkpoint, calibrates and benchmarks AnyPrecision and GGML in sequence, including the stock, BF16 and FP32 controls. The second backend reuses the first backend's CPU IDs. Both run only the idle workload. The `spike` and `mixed` labels describe numerical changes to the activation inputs. They do not start competing CPU workers. The harness still monitors actual interference from other processes.
+
+**Resuming an interrupted run** on the feature branch after the CPU recovery update
+
+```bash
+just pull
+just ap-resume --threads 8
+just status
+```
+
+Use the original thread count, suite root and experiment settings. This skips installation and compilation. For a compatible run from `e2da9f9` it copies only accepted idle calibration and correctness probes into a separate `idle-only/` directory. The original results stay intact. Cached requests are checked against the current inputs and marked `(cached)` in the log. Calibration fits a fresh idle-only policy for each backend. The command continues through both quick and full profiles.
+
+After three rejected attempts, the harness waits and checks the same CPUs again. The cooldown grows from 30 seconds to five minutes. By default it allows up to two hours of recovery per batch. Use `--cpu-recovery-seconds 0` to disable these extra attempts. The timing thresholds stay in force.
 
 Use `just logs` to follow progress, `just attach` to reconnect, and `just stop` to interrupt. An error stops the sequence. Repeat the same command to reuse compatible runs. Full comparisons can take days. Use the smaller commands below to check the VM first. Wait for each detached job to finish before starting the next.
 
@@ -43,9 +55,9 @@ Use `just logs` to follow progress, `just attach` to reconnect, and `just stop` 
 | `just ap-compare --threads 8` | Compare both backends on the quick profile |
 | `just ap-compare --profile full --threads 8` | Compare both backends on the full profile |
 | `just ap force --precision w5-a8 --threads 8 --results results/w5` | Audit and time one forced AnyPrecision configuration |
-| `just ap analyze --results results/anyprec/qwen3-0.6b/full/anyprec` | Regenerate a completed run's report |
+| `just ap analyze --results results/anyprec/qwen3-0.6b/idle-only/full/anyprec` | Regenerate a completed run's report |
 
-The suite writes `results/anyprec/qwen3-0.6b/{quick,full}/comparison.csv` for paired runs. Each profile contains `anyprec/` and `ggml/` subdirectories with their own `summary.md`, `summary.csv`, policy, memory report, traces and plots. The combined CSV labels the backend so you can compare identically named modes. Pass `--results results/new-run` to change the suite root when changing settings. The single-stage `just ap <command>` wrapper takes an exact run directory and accepts the other `llm-multi` options.
+The suite writes `results/anyprec/qwen3-0.6b/idle-only/{quick,full}/comparison.csv` for paired runs. Each profile contains `anyprec/` and `ggml/` subdirectories with their own `summary.md`, `summary.csv`, policy, memory report, traces and plots. The combined CSV labels the backend so you can compare identically named modes. Pass `--results results/new-run` to change the suite root when changing settings. The single-stage `just ap <command>` wrapper takes an exact run directory and accepts the other `llm-multi` options.
 
 Setup clones the pinned `anyprec-cpu` commit into `.deps/anyprec-cpu`. It can clone from an existing sibling checkout containing the commit. Otherwise the VM needs GitHub read access to that repository. To reuse a prepared checkout and its pilot environment, export `NM_ANYPREC_ROOT` before starting the job. See [AnyPrecision weights](docs/multi-precision.md#anyprecision-weights) for the exact revisions.
 
@@ -121,9 +133,9 @@ Use the same flags for calibration and benchmark. A change to the corpus, worklo
 | Local relative L2 budget | `--combined-error-budget 0.10` |
 | Optional quality ceiling above BF16 | `--max-relative-perplexity-increase <fraction>` |
 | Dataset dimensions | `--quality-windows 32 --quality-prefix 256 --quality-tokens 128` |
-| Optional transitioning workload | `--include-transition --transition-tokens 128` |
+| Extra CPU recovery time per batch | `--cpu-recovery-seconds 7200` |
 
-The two research conditions are the defaults for both profiles. For transitioning runs, use enough tokens per phase to meet `--min-phase-seconds` across all modes. Use `plan --estimated-decode-tps <rate>` with a rate measured on the VM to estimate the full run's decode time and trace volume.
+Use `plan --estimated-decode-tps <rate>` with a rate measured on the VM to estimate the full run's decode time and trace volume.
 
 See the [methodology, storage formats, and artifact definitions](docs/multi-precision.md).
 

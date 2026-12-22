@@ -1,6 +1,6 @@
 """Select and monitor Linux CPU allocations for the multi-precision experiment."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 import json
 import os
 from pathlib import Path
@@ -163,6 +163,33 @@ def choose(information, samples, settings, threads, requested=None):
     return sorted(selected) if len(selected) == threads else None
 
 
+class AllocationTimeout(RuntimeError):
+    """All requested CPUs are valid but the preflight could not get a quiet sample."""
+
+
+class CPURecovery:
+    """Extra scheduling time after a failed preflight or exhausted immediate retries."""
+
+    def __init__(self, label, seconds):
+        self.label = label
+        self.seconds = seconds
+        self.deadline = None
+        self.delay = 30
+
+    def pause(self, reason):
+        now = time.monotonic()
+        if self.deadline is None:
+            self.deadline = now + self.seconds
+        remaining = self.deadline - now
+        if remaining <= self.delay:
+            raise RuntimeError(f"{self.label}: {reason}, no time for another CPU cooldown. "
+                               "Accepted batches are saved. Resume with the same CPUs and settings.")
+        log(f"{self.label}: {reason}. Waiting {self.delay}s before rechecking the same CPUs "
+            f"({remaining:.0f}s recovery time left).")
+        time.sleep(self.delay)
+        self.delay = min(300, self.delay * 2)
+
+
 def wait_for_allocation(information, settings, threads, requested=None):
     if settings.get("allow_busy", False):
         cpus = choose(information, [], settings, threads, requested)
@@ -178,7 +205,16 @@ def wait_for_allocation(information, settings, threads, requested=None):
         if cpus is not None:
             return cpus, history
         if time.monotonic() - started >= settings["wait_seconds"]:
-            raise RuntimeError("No low-contention CPU allocation met the configured thresholds")
+            raise AllocationTimeout("No low-contention CPU allocation met the configured thresholds")
+
+
+def initial_allocation(args, requested):
+    recovery = CPURecovery("Initial allocation", args.cpu_recovery_seconds)
+    while True:
+        try:
+            return wait_for_allocation(args.cpu_information, args.cpu_settings, args.threads, requested)
+        except AllocationTimeout as error:
+            recovery.pause(str(error))
 
 
 def task_sample(pid):
@@ -243,13 +279,16 @@ def monitored_run(args, command, stdout, stderr, record):
     cpus, information, settings = args.cpus, args.cpu_information, args.cpu_settings
     allow_busy = settings.get("allow_busy", False)
     attempts = json.loads(record.read_text(encoding="utf-8"))["attempts"] if record.is_file() else []
-    for attempt in range(settings["retries"] + 1):
+    recovery = CPURecovery(record.stem, args.cpu_recovery_seconds)
+    rejected = 0
+    while True:
         try:
             _, preflight = wait_for_allocation(information, settings, args.threads, cpus)
-        except RuntimeError:
+        except AllocationTimeout:
             attempts.append({"attempt": len(attempts) + 1, "accepted": False, "reason": "preflight_timeout"})
             atomic_json(record, {"cpus": cpus, "allow_busy": allow_busy, "attempts": attempts})
-            raise
+            recovery.pause("preflight_timeout")
+            continue
         stdout.seek(0)
         stdout.truncate()
         stderr.seek(0)
@@ -297,5 +336,11 @@ def monitored_run(args, command, stdout, stderr, record):
             atomic_json(record, {"cpus": cpus, "allow_busy": allow_busy, "attempts": attempts})
             if child.returncode or reason is None:
                 return subprocess.CompletedProcess(command, child.returncode)
-        log(f"Rejected {record.stem} attempt {attempt + 1} ({reason})")
-    raise RuntimeError(f"{record.stem}: repeated contamination under the frozen CPU allocation")
+        rejected += 1
+        flags = Counter(flag for sample in samples for flag in sample["reasons"])
+        detail = ", ".join(f"{flag}={count}" for flag, count in sorted(flags.items()))
+        log(f"Rejected {record.stem} attempt {len(attempts)} ({reason}) {detail}")
+        if rejected > settings["retries"]:
+            if reason != "resource_interference":
+                raise RuntimeError(f"{record.stem}: repeated {reason}. See {record}")
+            recovery.pause(reason)

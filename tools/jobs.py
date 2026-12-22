@@ -119,8 +119,8 @@ def start(task, arguments, detached):
     elif task == "llm-multi":
         from multi_precision import parser as multi_parser
         multi_parser().parse_args(arguments)
-    elif task == "ap-suite" and (not arguments or arguments[0] not in ("setup", "quick", "full", "compare", "all")):
-        raise ValueError("Expected setup, quick, full, compare or all")
+    elif task == "ap-suite" and (not arguments or arguments[0] not in ("setup", "quick", "full", "compare", "all", "resume")):
+        raise ValueError("Expected setup, quick, full, compare, all or resume")
     if task not in ALLOWED:
         raise ValueError("unsupported background task: " + task)
     if not shutil.which("tmux"):

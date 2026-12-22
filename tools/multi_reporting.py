@@ -561,7 +561,8 @@ def render_dataset_plots(directory, rows, conditions, window_count, token_count)
         for row in csv.DictReader(stream):
             token = int(row["window"].rsplit("-", 1)[1]) * token_count + int(row["token"])
             maps[row["condition"], row["projection"]][layer_index[int(row["layer"])], token] = code[row["precision"]]
-    cmap = ListedColormap([*plt.get_cmap("tab20").colors, "#202020"][:len(registry)])
+    colors = [*plt.get_cmap("tab20").colors, "#202020", *plt.get_cmap("tab20b").colors]
+    cmap = ListedColormap(colors[:len(registry)])
     norm = BoundaryNorm(np.arange(-.5, len(registry) + .5), cmap.N)
     for (condition, projection), values in maps.items():
         if (values < 0).any():

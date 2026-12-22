@@ -47,8 +47,34 @@ class AnyPrecisionVM(unittest.TestCase):
                 ("validate-model", "full", "anyprec"), ("full", "full", "anyprec"),
                 ("validate-model", "full", "ggml"), ("full", "full", "ggml")])
             for profile in ("quick", "full"):
-                self.assertEqual((Path(tmp) / profile / "comparison.csv").read_text().splitlines(), [
+                self.assertEqual((Path(tmp) / "idle-only" / profile / "comparison.csv").read_text().splitlines(), [
                     "weight_backend,mode,ppl", "anyprec,multi-scored,12", "ggml,multi-scored,12"])
+
+    def test_resume_skips_setup_and_continues_both_profiles(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(vm, "setup") as setup, \
+                patch.object(vm, "experiment") as experiment_run:
+            args = ["resume", "--results", tmp, "--threads", "8"]
+            with self.assertRaisesRegex(ValueError, "No quick AnyPrecision"):
+                vm.main(args)
+            manifest = Path(tmp) / "quick/anyprec/manifest.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text("{}")
+            vm.main(args)
+            setup.assert_not_called()
+            self.assertEqual([call.args for call in experiment_run.call_args_list],
+                             [(profile, Path(tmp) / "idle-only" / profile, ("anyprec", "ggml"), ["--threads", "8"], None, Path(tmp) / profile)
+                              for profile in ("quick", "full")])
+
+    def test_profiles_do_not_inject_cpu_contention(self):
+        for profile in multi.PROFILES.values():
+            self.assertEqual(profile["conditions"], ["idle"])
+            conditions, fit = multi.calibration_workloads(profile)
+            self.assertEqual(conditions, ["idle"])
+            self.assertEqual(fit, [(0, "clean"), (0, "spike"), (0, "mixed")])
+            self.assertEqual((len(fit) + len(conditions) * len(multi.STRESSES)) * 29, 174)
+        for flag in ("--include-contention", "--include-transition"):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                vm.options(["resume", flag])
 
     def test_failed_stage_stops_suite(self):
         with patch.object(assets, "run", side_effect=RuntimeError("failure")) as run, \
@@ -229,6 +255,96 @@ class ExperimentCPU(unittest.TestCase):
     settings = dict(min_memory_mib=1024, max_idle_busy=.2, max_steal=.05, max_external=.1)
     topology = {i: dict(node=0, socket=0, core=i // 2, siblings=[i - i % 2, i - i % 2 + 1])
                 for i in range(6)}
+
+    def test_import_checks_experiment_and_cpu_identity(self):
+        rules = json.loads((assets.ROOT / "configs/idle-probe-compat.json").read_text())
+        old = dict(git_head=rules["from_commit"], workflow_sha256={**rules["before"], "runner.cpp": "same"},
+                   binary_sha256="runner", affinity=[0, 2])
+        current = dict(old, git_head="updated", workflow_sha256={**old["workflow_sha256"], **rules["after"]})
+        prior = dict(identity=old, cpu_settings=self.settings, seed=42,
+                     profile_settings={"conditions": ["idle", "contended"]})
+        now = dict(prior, identity=current, profile_settings={"conditions": ["idle"]})
+        multi.check_idle_source(prior, now)
+        for bad in [dict(now, seed=12), dict(now, cpu_settings=dict(self.settings, max_external=.11)),
+                    dict(now, identity=dict(current, binary_sha256="other")),
+                    dict(now, identity=dict(current, affinity=[0, 4])),
+                    *[dict(now, identity=dict(current, workflow_sha256={**current["workflow_sha256"], file: "edited"}))
+                      for file in current["workflow_sha256"]]]:
+            with self.assertRaisesRegex(ValueError, "Incompatible idle probe source"):
+                multi.check_idle_source(prior, bad)
+
+    def test_import_only_verified_idle_probes_and_recheck_requests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "old"
+            previous = {"seed": 42}
+            args = SimpleNamespace(reuse_idle_from=source, results=Path(tmp) / "new", policy_key="new",
+                                   cpus=[0], threads=1, context=512, cpu_settings=self.settings,
+                                   model="qwen3-0.6b", configurations=["w4-a8"])
+            requests = [experiment.request("fixture", "input")]
+            directory = source / "calibration"
+            good = "fit-w4-a8-idle-clean"
+            old = SimpleNamespace(**{**vars(args), "policy_key": multi.experiment_key(previous)})
+
+            def fake_run(args, command, stream, errors, record):
+                stream.write("case\tfixture\tidle\t0\nresult\tfixture\t" +
+                             "0\t" * len(experiment.RESULT_FIELDS) + "00\n")
+                assets.atomic_json(record, {"cpus": [0], "attempts": [{"accepted": True}]})
+                return SimpleNamespace(returncode=0)
+
+            args.results.mkdir()
+            with patch.object(cpu, "monitored_run", side_effect=fake_run) as launch, contextlib.redirect_stderr(io.StringIO()):
+                for label in (good, "fit-w4-a8-contended-clean", "fit-w4-a8-idle-spike", "fit-w4-a8-idle-mixed"):
+                    experiment.native(old, directory, label, "model", "multi-probe", requests)
+                (directory / "fit-w4-a8-idle-spike.tsv").write_text("damaged")
+                assets.atomic_json(directory / "fit-w4-a8-idle-mixed-cpu.json",
+                                   {"cpus": [0], "attempts": [{"accepted": False}]})
+                multi.import_idle_probes(args, previous)
+                target = args.results / "calibration"
+                self.assertEqual([p.stem for p in target.glob("*.tsv")], [good])
+                launch.reset_mock()
+                experiment.native(args, target, good, "model", "multi-probe", requests)
+                launch.assert_not_called()
+                experiment.native(args, target, good, "model", "multi-probe", [experiment.request("fixture", "changed")])
+                launch.assert_called_once()
+                self.assertEqual(json.loads((directory / f"{good}.json").read_text())["experiment"], old.policy_key)
+
+    def test_strict_recovery_rechecks_frozen_cpus_and_only_accepts_clean_retry(self):
+        settings = dict(self.settings, interval=.5, retries=2, bad_intervals=3)
+        args = SimpleNamespace(cpus=[0], threads=1, cpu_information=dict(topology=self.topology),
+                               cpu_settings=settings, cpu_recovery_seconds=7200)
+        child = MagicMock(returncode=0)
+        child.wait.side_effect = ([cpu.subprocess.TimeoutExpired("runner", .5)] * 3 + [0]) * 4
+        flags = [{"reasons": ["external_smt_sibling"]}] * 9 + [{"reasons": []}] * 3
+        with tempfile.TemporaryDirectory() as tmp, patch.object(cpu, "wait_for_allocation") as preflight, \
+                patch.object(cpu.time, "sleep") as sleep, patch.object(cpu.subprocess, "Popen") as launch, \
+                patch.object(cpu, "snapshot", side_effect=lambda: {"time": cpu.time.monotonic()}), \
+                patch.object(cpu, "task_sample", return_value={"ticks": 1, "tasks": {}}), \
+                patch.object(cpu, "interference", side_effect=flags), patch.object(cpu, "log") as log:
+            record = Path(tmp) / "validation-w4-a8-contended-mixed-cpu.json"
+            launch.return_value.__enter__.return_value = child
+            preflight.side_effect = [([0], [])] * 3 + [cpu.AllocationTimeout("busy"), ([0], [])]
+            result = cpu.monitored_run(args, ["runner"], io.StringIO(), io.StringIO(), record)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [30, 60])
+            self.assertTrue(all(call.args[3] == [0] for call in preflight.call_args_list))
+            self.assertEqual(launch.call_count, 4)
+            attempts = json.loads(record.read_text())["attempts"]
+            self.assertEqual([item["accepted"] for item in attempts], [False] * 4 + [True])
+            self.assertEqual(attempts[3]["reason"], "preflight_timeout")
+            self.assertIn("external_smt_sibling=3", str(log.call_args_list))
+
+    def test_recovery_is_bounded_and_does_not_retry_invalid_cpu_lists(self):
+        with patch.object(cpu.time, "monotonic", side_effect=[0, 31]), patch.object(cpu.time, "sleep") as sleep, patch.object(cpu, "log"):
+            recovery = cpu.CPURecovery("batch", 90)
+            recovery.pause("resource_interference")
+            with self.assertRaisesRegex(RuntimeError, "cooldown"):
+                recovery.pause("resource_interference")
+            sleep.assert_called_once_with(30)
+        args = SimpleNamespace(cpu_recovery_seconds=7200, cpu_information={}, cpu_settings={}, threads=1)
+        with patch.object(cpu, "wait_for_allocation", side_effect=ValueError("invalid CPUs")) as check:
+            with self.assertRaisesRegex(ValueError, "invalid CPUs"):
+                cpu.initial_allocation(args, [0])
+            check.assert_called_once()
 
     def test_cpu_selection_respects_allowed_mask_and_busy_sibling(self):
         information = dict(topology=self.topology, allowed=[0, 2, 3, 4])
