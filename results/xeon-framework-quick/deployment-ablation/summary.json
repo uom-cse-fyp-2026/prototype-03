@@ -1,0 +1,421 @@
+{
+  "metrics": {
+    "interpreted-pruned": {
+      "decode_tokens": 128,
+      "decode_tokens_per_s": 16.906350460452597,
+      "mean_decode_us": 59149.3712578125,
+      "median_decode_us": 58819.5885,
+      "p95_decode_us": 65359.417,
+      "total_decode_us": 7571119.521,
+      "median_prefill_us": 1010292.2215,
+      "p95_prefill_us": 1061195.61,
+      "median_ttft_us": 1071472.98,
+      "median_end_to_end_us": 1990202.085,
+      "peak_rss_bytes": 1698136064,
+      "perplexity": 25.37107139765652,
+      "resident_variant_bytes": 1036320768,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 19461.0,
+      "resident_variant_memory_ok": true,
+      "relative_ppl_increase_vs_bf16": 0.11072412597508552,
+      "quality_bound_met": null,
+      "peak_memory_bound_met": null
+    },
+    "aot": {
+      "decode_tokens": 128,
+      "decode_tokens_per_s": 17.33001046954402,
+      "mean_decode_us": 57703.369640625,
+      "median_decode_us": 57180.786,
+      "p95_decode_us": 63947.767,
+      "total_decode_us": 7386031.314,
+      "median_prefill_us": 990591.173,
+      "p95_prefill_us": 1048782.17,
+      "median_ttft_us": 1046882.1799999999,
+      "median_end_to_end_us": 1967104.915,
+      "peak_rss_bytes": 1832185856,
+      "perplexity": 25.385524936266172,
+      "resident_variant_bytes": 1169817600,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 18794.0,
+      "resident_variant_memory_ok": true,
+      "relative_ppl_increase_vs_bf16": 0.11135688971563984,
+      "quality_bound_met": null,
+      "peak_memory_bound_met": null
+    },
+    "aot-pruned": {
+      "decode_tokens": 128,
+      "decode_tokens_per_s": 17.402832083107576,
+      "mean_decode_us": 57461.91167187501,
+      "median_decode_us": 57222.5585,
+      "p95_decode_us": 64472.872,
+      "total_decode_us": 7355124.694000001,
+      "median_prefill_us": 1025893.14,
+      "p95_prefill_us": 1062085.14,
+      "median_ttft_us": 1083101.345,
+      "median_end_to_end_us": 1981649.97,
+      "peak_rss_bytes": 1698385920,
+      "perplexity": 25.36955165794205,
+      "resident_variant_bytes": 1036320768,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 18590.0,
+      "resident_variant_memory_ok": true,
+      "relative_ppl_increase_vs_bf16": 0.11065759305104739,
+      "quality_bound_met": null,
+      "peak_memory_bound_met": null
+    },
+    "interpreted": {
+      "decode_tokens": 128,
+      "decode_tokens_per_s": 17.32643668075583,
+      "mean_decode_us": 57715.2716640625,
+      "median_decode_us": 56998.616500000004,
+      "p95_decode_us": 64687.662,
+      "total_decode_us": 7387554.773,
+      "median_prefill_us": 998994.8230000001,
+      "p95_prefill_us": 1075912.69,
+      "median_ttft_us": 1060921.155,
+      "median_end_to_end_us": 1970994.9,
+      "peak_rss_bytes": 1832013824,
+      "perplexity": 25.85075595327284,
+      "resident_variant_bytes": 1169817600,
+      "activation_buffer_bytes": 4535552,
+      "monitor_background_sample_us": 18220.0,
+      "resident_variant_memory_ok": true,
+      "relative_ppl_increase_vs_bf16": 0.13172431159712028,
+      "quality_bound_met": null,
+      "peak_memory_bound_met": null
+    },
+    "stock": {
+      "decode_tokens": 128,
+      "decode_tokens_per_s": 25.74273147566241,
+      "mean_decode_us": 38845.9166015625,
+      "median_decode_us": 38470.125499999995,
+      "p95_decode_us": 41105.534,
+      "total_decode_us": 4972277.325,
+      "median_prefill_us": 914675.596,
+      "p95_prefill_us": 946508.731,
+      "median_ttft_us": 955533.0885000001,
+      "median_end_to_end_us": 1570119.2650000001,
+      "peak_rss_bytes": 867917824,
+      "perplexity": 24.692340706221906,
+      "resident_variant_bytes": 0,
+      "activation_buffer_bytes": 0,
+      "monitor_background_sample_us": 0.0,
+      "resident_variant_memory_ok": true,
+      "relative_ppl_increase_vs_bf16": 0.08100986826006396,
+      "quality_bound_met": null,
+      "peak_memory_bound_met": null
+    }
+  },
+  "comparisons": {
+    "interpreted_vs_stock": {
+      "speedup": 0.6730613143028943,
+      "paired_window_95_ci": [
+        0.6678307735720453,
+        0.6801755532508486
+      ],
+      "resident_variant_bytes_saved": -1169817600,
+      "peak_rss_bytes_saved": -964096000
+    },
+    "aot_vs_interpreted": {
+      "speedup": 1.0002062621907808,
+      "paired_window_95_ci": [
+        0.9904076980925843,
+        1.0063281785484357
+      ],
+      "resident_variant_bytes_saved": 0,
+      "peak_rss_bytes_saved": -172032
+    },
+    "interpreted-pruned_vs_interpreted": {
+      "speedup": 0.9757546096728699,
+      "paired_window_95_ci": [
+        0.9730296504434832,
+        0.978734332881586
+      ],
+      "resident_variant_bytes_saved": 133496832,
+      "peak_rss_bytes_saved": 133877760
+    },
+    "aot-pruned_vs_aot": {
+      "speedup": 1.0042020524852846,
+      "paired_window_95_ci": [
+        0.995735940488336,
+        1.0127963451246802
+      ],
+      "resident_variant_bytes_saved": 133496832,
+      "peak_rss_bytes_saved": 133799936
+    },
+    "aot-pruned_vs_stock": {
+      "speedup": 0.6760289637313932,
+      "paired_window_95_ci": [
+        0.6654128974521439,
+        0.6908525240629065
+      ],
+      "resident_variant_bytes_saved": -1036320768,
+      "peak_rss_bytes_saved": -830468096
+    }
+  },
+  "audited": {
+    "interpreted": {
+      "projections": 3584,
+      "violations": 0,
+      "max_local_error": 0.07994798935893084,
+      "selections": {
+        "w8-a8": 1574,
+        "w6-a8": 1553,
+        "w4-a8": 179,
+        "wfp32-afp32": 278
+      },
+      "fallbacks": 278,
+      "timing": {
+        "decode_tokens": 64,
+        "decode_tokens_per_s": 7.586963992166942,
+        "mean_decode_us": 131805.02781250002,
+        "median_decode_us": 130454.412,
+        "p95_decode_us": 158997.196,
+        "total_decode_us": 8435521.780000001,
+        "median_prefill_us": 1010470.2355,
+        "p95_prefill_us": 1031734.6,
+        "median_ttft_us": 1139496.075,
+        "median_end_to_end_us": 3170903.735,
+        "peak_rss_bytes": 1832185856,
+        "perplexity": 25.739541190257906,
+        "resident_variant_bytes": 1169817600,
+        "activation_buffer_bytes": 4535552,
+        "monitor_background_sample_us": 17487.0,
+        "resident_variant_memory_ok": true,
+        "projection_executions": 3584,
+        "median_kernel_us": 278.1675,
+        "median_dispatch_us": 0.901,
+        "median_projection_us": 279.4425,
+        "projection_wall_us": 1104335.8379999977,
+        "overhead_breakdown_us": {
+          "activation_prepare": 2102.177000000002,
+          "feature": 15972.161000000004,
+          "lookup_and_score": 11787.936999999987,
+          "exclusive_dispatch": 3259.120000000004
+        },
+        "controller_us": 33121.395,
+        "controller_pct_of_decode": 0.3926419238052159,
+        "inspector_pct_of_decode": 0.32908572491410226,
+        "modeled_transition_penalty_us": 87.62270539813494,
+        "median_switched_dispatch_us": 1.019,
+        "median_steady_dispatch_us": 0.882,
+        "transitions": 483,
+        "fallback_count": 278,
+        "selection_frequency": {
+          "wfp32-afp32": 0.07756696428571429,
+          "w8-a8": 0.43917410714285715,
+          "w4-a8": 0.04994419642857143,
+          "w3-a8": 0.0,
+          "w6-a8": 0.43331473214285715,
+          "w2-a8": 0.0
+        },
+        "hardware_samples": {
+          "0": 3416,
+          "-1": 168
+        }
+      }
+    },
+    "aot": {
+      "projections": 3584,
+      "violations": 0,
+      "max_local_error": 0.07994798935893084,
+      "selections": {
+        "w8-a8": 1639,
+        "w6-a8": 1632,
+        "w4-a8": 185,
+        "wfp32-afp32": 128
+      },
+      "fallbacks": 128,
+      "timing": {
+        "decode_tokens": 64,
+        "decode_tokens_per_s": 7.490205903314261,
+        "mean_decode_us": 133507.67828125,
+        "median_decode_us": 130773.82250000001,
+        "p95_decode_us": 160686.011,
+        "total_decode_us": 8544491.41,
+        "median_prefill_us": 1004562.539,
+        "p95_prefill_us": 1045729.03,
+        "median_ttft_us": 1139542.2650000001,
+        "median_end_to_end_us": 3204188.735,
+        "peak_rss_bytes": 1832341504,
+        "perplexity": 25.49774375434793,
+        "resident_variant_bytes": 1169817600,
+        "activation_buffer_bytes": 4535552,
+        "monitor_background_sample_us": 17614.0,
+        "resident_variant_memory_ok": true,
+        "projection_executions": 3584,
+        "median_kernel_us": 270.04449999999997,
+        "median_dispatch_us": 0.897,
+        "median_projection_us": 271.375,
+        "projection_wall_us": 998479.5300000026,
+        "overhead_breakdown_us": {
+          "activation_prepare": 1990.547000000003,
+          "feature": 16511.32100000012,
+          "lookup_and_score": 15320.460000000032,
+          "exclusive_dispatch": 3195.750999999999
+        },
+        "controller_us": 37018.07900000015,
+        "controller_pct_of_decode": 0.43323911539867943,
+        "inspector_pct_of_decode": 0.3725415530612623,
+        "modeled_transition_penalty_us": 45.38458351566435,
+        "median_switched_dispatch_us": 1.034,
+        "median_steady_dispatch_us": 0.882,
+        "transitions": 432,
+        "fallback_count": 128,
+        "selection_frequency": {
+          "wfp32-afp32": 0.03571428571428571,
+          "w8-a8": 0.45731026785714285,
+          "w4-a8": 0.05161830357142857,
+          "w3-a8": 0.0,
+          "w6-a8": 0.45535714285714285,
+          "w2-a8": 0.0
+        },
+        "hardware_samples": {
+          "0": 3584
+        }
+      }
+    },
+    "interpreted-pruned": {
+      "projections": 3584,
+      "violations": 0,
+      "max_local_error": 0.07994798935893084,
+      "selections": {
+        "w8-a8": 1547,
+        "w6-a8": 1536,
+        "w4-a8": 171,
+        "wfp32-afp32": 330
+      },
+      "fallbacks": 330,
+      "timing": {
+        "decode_tokens": 64,
+        "decode_tokens_per_s": 7.649338891782808,
+        "mean_decode_us": 130730.25187500002,
+        "median_decode_us": 131310.0185,
+        "p95_decode_us": 152773.15,
+        "total_decode_us": 8366736.120000001,
+        "median_prefill_us": 1049645.565,
+        "p95_prefill_us": 1052937.18,
+        "median_ttft_us": 1184527.595,
+        "median_end_to_end_us": 3204926.185,
+        "peak_rss_bytes": 1698181120,
+        "perplexity": 25.572572399710783,
+        "resident_variant_bytes": 1036320768,
+        "activation_buffer_bytes": 4535552,
+        "monitor_background_sample_us": 17828.0,
+        "resident_variant_memory_ok": true,
+        "projection_executions": 3584,
+        "median_kernel_us": 277.2625,
+        "median_dispatch_us": 0.855,
+        "median_projection_us": 278.765,
+        "projection_wall_us": 1123374.211999999,
+        "overhead_breakdown_us": {
+          "activation_prepare": 2123.729999999997,
+          "feature": 15950.804999999997,
+          "lookup_and_score": 12229.59399999997,
+          "exclusive_dispatch": 3169.307999999999
+        },
+        "controller_us": 33473.43699999996,
+        "controller_pct_of_decode": 0.40007759919647085,
+        "inspector_pct_of_decode": 0.33681472196352674,
+        "modeled_transition_penalty_us": 74.88754567245998,
+        "median_switched_dispatch_us": 0.94,
+        "median_steady_dispatch_us": 0.8394999999999999,
+        "transitions": 524,
+        "fallback_count": 330,
+        "selection_frequency": {
+          "wfp32-afp32": 0.09207589285714286,
+          "w8-a8": 0.431640625,
+          "w4-a8": 0.04771205357142857,
+          "w3-a8": 0.0,
+          "w6-a8": 0.42857142857142855,
+          "w2-a8": 0.0
+        },
+        "hardware_samples": {
+          "0": 3382,
+          "-1": 202
+        }
+      }
+    },
+    "aot-pruned": {
+      "projections": 3584,
+      "violations": 0,
+      "max_local_error": 0.07994798935893084,
+      "selections": {
+        "w8-a8": 1542,
+        "w6-a8": 1503,
+        "w4-a8": 177,
+        "wfp32-afp32": 362
+      },
+      "fallbacks": 362,
+      "timing": {
+        "decode_tokens": 64,
+        "decode_tokens_per_s": 7.612908542410061,
+        "mean_decode_us": 131355.84046875,
+        "median_decode_us": 130840.20550000001,
+        "p95_decode_us": 161330.058,
+        "total_decode_us": 8406773.79,
+        "median_prefill_us": 1030549.4650000001,
+        "p95_prefill_us": 1048051.16,
+        "median_ttft_us": 1164807.27,
+        "median_end_to_end_us": 3172800.4349999996,
+        "peak_rss_bytes": 1698594816,
+        "perplexity": 25.29866188718063,
+        "resident_variant_bytes": 1036320768,
+        "activation_buffer_bytes": 4535552,
+        "monitor_background_sample_us": 17264.0,
+        "resident_variant_memory_ok": true,
+        "projection_executions": 3584,
+        "median_kernel_us": 278.22950000000003,
+        "median_dispatch_us": 0.852,
+        "median_projection_us": 279.4535,
+        "projection_wall_us": 1131582.3830000018,
+        "overhead_breakdown_us": {
+          "activation_prepare": 1902.194000000001,
+          "feature": 16494.587000000025,
+          "lookup_and_score": 15059.799999999974,
+          "exclusive_dispatch": 3127.697999999992
+        },
+        "controller_us": 36584.27899999999,
+        "controller_pct_of_decode": 0.4351762033078327,
+        "inspector_pct_of_decode": 0.37534478491064527,
+        "modeled_transition_penalty_us": 111.36431121163001,
+        "median_switched_dispatch_us": 0.944,
+        "median_steady_dispatch_us": 0.839,
+        "transitions": 513,
+        "fallback_count": 362,
+        "selection_frequency": {
+          "wfp32-afp32": 0.10100446428571429,
+          "w8-a8": 0.4302455357142857,
+          "w4-a8": 0.04938616071428571,
+          "w3-a8": 0.0,
+          "w6-a8": 0.4193638392857143,
+          "w2-a8": 0.0
+        },
+        "hardware_samples": {
+          "0": 3338,
+          "-1": 246
+        }
+      }
+    }
+  },
+  "memory_plan": {
+    "scope": "global weight-family liveness across calibrated regions and hardware states",
+    "retained_weight_families": [
+      "w4",
+      "w6",
+      "w8",
+      "wfp32"
+    ],
+    "prunable_weight_families": [
+      "w2",
+      "w3"
+    ],
+    "mandatory_fallback": "wfp32",
+    "deployment_weight": "w4",
+    "runtime_pruning_supported": true,
+    "note": "These are weight-family candidates, not measured process RSS. A retained AnyPrecision parent stores shared planes."
+  },
+  "caution": "Paired window intervals are descriptive; repeat across sessions and devices for final claims.",
+  "bf16_reference_perplexity": 22.841919792985227,
+  "cpu_timing": "strict"
+}

@@ -1,0 +1,9 @@
+{
+  "model": "qwen3-0.6b",
+  "target": "x86_64",
+  "baseline_and_calibration": "results/xeon-framework-quick/calibration/summary.md",
+  "compiler_diagnostic": "results/xeon-framework-quick/policy-parity/parity.txt",
+  "deployment_ablation": "results/xeon-framework-quick/deployment-ablation/summary.md",
+  "cpu_timing": "strict",
+  "separate_physical_target_measurement_required": true
+}

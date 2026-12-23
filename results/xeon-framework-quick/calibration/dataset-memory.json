@@ -1,0 +1,185 @@
+{
+  "assets": {
+    "projections": 56,
+    "formats": {
+      "wfp32": {
+        "type": "f32",
+        "matrix_bytes": 12582912,
+        "payload_bytes": 704643072,
+        "additional": true
+      },
+      "w8": {
+        "type": "q8_0",
+        "matrix_bytes": 3342336,
+        "payload_bytes": 187170816,
+        "additional": true
+      },
+      "w6": {
+        "type": "q6_K",
+        "matrix_bytes": 2580480,
+        "payload_bytes": 144506880,
+        "additional": true
+      },
+      "w4": {
+        "type": "q4_K",
+        "matrix_bytes": 1769472,
+        "payload_bytes": 99090432,
+        "additional": false
+      },
+      "w3": {
+        "type": "q3_K",
+        "matrix_bytes": 1351680,
+        "payload_bytes": 75694080,
+        "additional": true
+      },
+      "w2": {
+        "type": "q2_K",
+        "matrix_bytes": 1032192,
+        "payload_bytes": 57802752,
+        "additional": true
+      }
+    },
+    "additional_payload_bytes": 1169817600,
+    "packing_peak_tensor_payload_bytes": 717225984,
+    "export_peak_temporary_payload_bytes": 1409286144,
+    "variant_file_bytes": 1169835520,
+    "packing_peak_staging_payload_bytes": 1874478592,
+    "model_file_bytes": {
+      "reference-bf16.gguf": 1509347264,
+      "reference-fp32.gguf": 3012480960,
+      "deployment-q4.gguf": 484219840
+    },
+    "baseline_validation": {
+      "recipe": {
+        "model": "qwen3-0.6b",
+        "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+        "converter": "8c447d583f5705723106cd989ea4c2e1019214f4",
+        "bf16_sha256": "b3314af73afc08afe683ff7772c536df84aa2970ab4ed0202976652151cf6bac",
+        "validation": "exact-bf16-widening-v1"
+      },
+      "bytes": 3012480960,
+      "sha256": "28ae657f3305081f0cecabc9dab4d80e360b7c717c72690b73344175c2ddc660",
+      "tensor_types": {
+        "bf16_model": {
+          "BF16": 198,
+          "F32": 113
+        },
+        "fp32_model": {
+          "F32": 311
+        }
+      },
+      "kv_cache": {
+        "key": "F16",
+        "value": "F16"
+      }
+    },
+    "model_related_file_bytes": 7679183912,
+    "checkpoint_shard_bytes": 1503300328,
+    "offline_preparation_peak_rss_bytes": {
+      "export": 587313152,
+      "pack": 736116736
+    }
+  },
+  "rows": [
+    {
+      "condition": "idle",
+      "mode": "wfp32-afp32",
+      "status": "measured",
+      "trace": "quality/idle-wfp32-afp32.tsv",
+      "peak_rss_bytes": 1365831680,
+      "resident_variant_bytes": 704643072,
+      "activation_buffer_bytes": 4535552,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w8-a8",
+      "status": "measured",
+      "trace": "quality/idle-w8-a8.tsv",
+      "peak_rss_bytes": 847777792,
+      "resident_variant_bytes": 187170816,
+      "activation_buffer_bytes": 4535552,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w4-a8",
+      "status": "measured",
+      "trace": "quality/idle-w4-a8.tsv",
+      "peak_rss_bytes": 660779008,
+      "resident_variant_bytes": 0,
+      "activation_buffer_bytes": 4535552,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "bf16",
+      "status": "measured",
+      "trace": "quality/idle-bf16.tsv",
+      "peak_rss_bytes": 1677021184,
+      "resident_variant_bytes": 0,
+      "activation_buffer_bytes": 0,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w3-a8",
+      "status": "measured",
+      "trace": "quality/idle-w3-a8.tsv",
+      "peak_rss_bytes": 736440320,
+      "resident_variant_bytes": 75694080,
+      "activation_buffer_bytes": 4535552,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "stock",
+      "status": "measured",
+      "trace": "quality/idle-stock.tsv",
+      "peak_rss_bytes": 867549184,
+      "resident_variant_bytes": 0,
+      "activation_buffer_bytes": 0,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "multi-scored",
+      "status": "measured",
+      "trace": "quality/idle-multi-scored.tsv",
+      "peak_rss_bytes": 1831903232,
+      "resident_variant_bytes": 1169817600,
+      "activation_buffer_bytes": 4535552,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w6-a8",
+      "status": "measured",
+      "trace": "quality/idle-w6-a8.tsv",
+      "peak_rss_bytes": 805179392,
+      "resident_variant_bytes": 144506880,
+      "activation_buffer_bytes": 4535552,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "fp32",
+      "status": "measured",
+      "trace": "quality/idle-fp32.tsv",
+      "peak_rss_bytes": 3179982848,
+      "resident_variant_bytes": 0,
+      "activation_buffer_bytes": 0,
+      "peak_memory_within_limit": true
+    },
+    {
+      "condition": "idle",
+      "mode": "w2-a8",
+      "status": "measured",
+      "trace": "quality/idle-w2-a8.tsv",
+      "peak_rss_bytes": 718995456,
+      "resident_variant_bytes": 57802752,
+      "activation_buffer_bytes": 4535552,
+      "peak_memory_within_limit": true
+    }
+  ]
+}

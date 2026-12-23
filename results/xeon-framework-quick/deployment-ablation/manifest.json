@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "calibration_key": "7817fd89ea9ea931d0a47cf9ba199dbb063bf21f9538595976b1352a97334dd2",
+  "native_policy_sha256": "8da9ca3d681ca2bc838d913fc3c864d16c01be920592aa5a77d68069f334ebf5",
+  "binary_sha256": "12715f6c4c7d1faa55d2d4ef35784a55e8026bff1fcc1a0c2a38af63b519767b",
+  "driver_sha256": "e969c132732675bc379a29d40845ad0c7ffec52acb7d103eb8da53ec5bc7a49a",
+  "native_driver_sha256": "ebf88ba3ae4a5bff17a8bef06e05a6f217a19d9bf175cac23baaf9d7df78a371",
+  "compiled_manifest_sha256": "512861a4c8ba25898b3eaa51a6351c09f6a7db7b2b35a5071ada196d559f1275",
+  "cpu_mask": [
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    29
+  ],
+  "cpu_settings": {
+    "samples": 4,
+    "wait_seconds": 120,
+    "max_idle_busy": 0.2,
+    "max_external": 0.1,
+    "max_steal": 0.05,
+    "min_memory_mib": 1024,
+    "bad_intervals": 3,
+    "retries": 2,
+    "numa_node": null,
+    "interval": 0.5,
+    "allow_busy": false
+  },
+  "windows": 4,
+  "tokens": 16,
+  "prefix": 256,
+  "repetitions": 2,
+  "orders": [
+    [
+      "interpreted-pruned",
+      "aot",
+      "aot-pruned",
+      "interpreted",
+      "stock"
+    ],
+    [
+      "interpreted-pruned",
+      "stock",
+      "interpreted",
+      "aot-pruned",
+      "aot"
+    ]
+  ]
+}
