@@ -145,3 +145,7 @@ See the [methodology, storage formats, and artifact definitions](docs/multi-prec
 - Inspector design `score-tuning` at `fc6eef5b252282acacf85de6114a6a94b6240c8d`. Prototype 03 applies its flat early-rejection design and whole-input worker handling to the multi-precision path. The stress path still constructs the shadow input even when descriptor extraction is skipped. [Source revision](https://github.com/uom-cse-fyp-2026/prototype-01/commit/fc6eef5b252282acacf85de6114a6a94b6240c8d)
 
 The accuracy and performance figures from earlier prototypes describe those experiments. Prototype 03 needs its own VM calibration and held-out measurements.
+
+## Portable native-only framework
+
+See [general framework and experiment guide](docs/general-framework.md), [ARM portability](docs/arm-portability.md), and [research findings](docs/neuro-minds-research-note.md). The integrated entry point is `bash ./nm llm-framework --results results/framework-quick --threads 4 --profile quick`. It builds, calibrates on the actual target, compiles MLIR guards, and evaluates AOT and weight-residency ablations. `llm-simulate-edge` is a reproducible **hypothetical policy-cost simulation**, not physical performance measurement.

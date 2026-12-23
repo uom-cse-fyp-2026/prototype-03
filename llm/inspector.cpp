@@ -14,7 +14,14 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#if defined(__x86_64__)
 #include <immintrin.h>
+#elif defined(__aarch64__)
+#include <asm/hwcap.h>
+#include <sys/auxv.h>
+#else
+#error "NeuroMinds supports Linux x86-64 and AArch64 only"
+#endif
 #include <memory>
 #include <stdexcept>
 #include <thread>
@@ -180,6 +187,7 @@ float dot32(const float * x, const float * w, int width) {
     return _mlir_ciface_nm_p01_dot(&input, &weight, width);
 }
 
+#if defined(__x86_64__)
 __attribute__((target("avx2")))
 PrepareStats measure(const float * source, const block_q8_K & block) {
     auto squares = _mm256_setzero_pd();
@@ -207,6 +215,26 @@ PrepareStats measure(const float * source, const block_q8_K & block) {
             differences[0]+differences[1]+differences[2]+differences[3],
             *std::max_element(maxima, maxima+4), 0};
 }
+
+#else
+// Legacy two-path inspector: same FP64 accumulation in four independent lanes
+// as the x86 measure(), without requiring x86 intrinsics or optional ARM ISA.
+// Native multi-path graph execution still uses GGML ARM kernels.
+PrepareStats measure(const float * source, const block_q8_K & block) {
+    double norms[4]{}, differences[4]{};
+    float maximum = 0;
+    for (int i = 0; i < QK_K; ++i) {
+        const double real = source[i];
+        const double residual = real - double(block.d) * block.qs[i];
+        norms[i % 4] += real * real;
+        differences[i % 4] += residual * residual;
+        maximum = std::max(maximum, std::abs(source[i]));
+    }
+    return {norms[0]+norms[1]+norms[2]+norms[3],
+            differences[0]+differences[1]+differences[2]+differences[3],
+            maximum, 0};
+}
+#endif
 
 PrepareStats combine(const Layer & state) {
     PrepareStats combined;
@@ -373,12 +401,26 @@ void register_worker(int worker) {
         tids[worker].store(tid, std::memory_order_relaxed);
 }
 
+const char * cpu_profile() {
+#if defined(__x86_64__)
+    return "xeon-avx2";
+#else
+    return "armv8-neon";
+#endif
+}
+
 void require_cpu_features() {
     std::string missing;
+#if defined(__x86_64__)
     if (!__builtin_cpu_supports("avx2")) missing += " AVX2";
     if (!__builtin_cpu_supports("fma")) missing += " FMA";
     if (!__builtin_cpu_supports("f16c")) missing += " F16C";
     if (!__builtin_cpu_supports("bmi2")) missing += " BMI2";
+#else
+    const unsigned long hwcap = getauxval(AT_HWCAP);
+    if (!(hwcap & HWCAP_FP)) missing += " FP";
+    if (!(hwcap & HWCAP_ASIMD)) missing += " ASIMD";
+#endif
     if (!missing.empty()) throw std::runtime_error("Unsupported CPU. Missing instruction sets:" + missing);
 }
 

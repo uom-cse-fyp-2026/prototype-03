@@ -27,7 +27,10 @@ static Decision compiled(const Case &q) {
     return q.fn(q.c,q.feature,q.inspection,q.previous,q.transition);
 }
 int main(int argc,char **argv) {
-    if (argc!=2) { std::cerr<<"usage: aot_policy_parity multi-policy.txt\n"; return 2; }
+    if (argc!=2 && !(argc==3 && std::string(argv[2])=="--parity-only")) {
+        std::cerr<<"usage: aot_policy_parity multi-policy.txt [--parity-only]\n"; return 2;
+    }
+    const bool parity_only=argc==3;
     std::ifstream in(argv[1]); std::string line,schema,key,feature; int k; double budget;
     if (!std::getline(in,line)) throw std::runtime_error("missing policy");
     std::istringstream header(line); header>>schema>>key>>k>>feature>>budget;
@@ -48,7 +51,13 @@ int main(int argc,char **argv) {
     std::mt19937 rng(20261223);
     std::uniform_real_distribution<double> u(0,1);
     std::vector<Case> cases;
-    std::size_t checked=0, fallback_count=0;
+    std::size_t checked=0, fallback_count=0, prune_checked=0;
+    Mask globally_live=Mask{1}; // FP32 fallback
+    for (const auto &[lp, policies] : regions)
+        for(int h=0;h<2;++h) globally_live |= gen::retained(lp*2+h);
+    // Native-only registry has one configuration per weight family.
+    for(std::size_t i=0;i<gen::names.size();++i)
+        if(gen::names[i]=="w4-a8") globally_live |= Mask{1}<<i; // deployment Q4 stays resident
     std::map<int,std::size_t> selections;
     for (const auto &[lp,p]:regions) for(int h=0;h<2;++h) {
         if(!gen::matches(lp/2,lp%2,h,p)) throw std::runtime_error("calibration rows mismatch");
@@ -83,6 +92,20 @@ int main(int argc,char **argv) {
                 std::cerr<<"decision mismatch at "<<lp/2<<","<<lp%2<<","<<h<<" feature "<<x<<"\n";
                 return 1;
             }
+            if(gen::schema == "nm-multi-v3-ggml-dot") {
+                auto pruned=available;
+                for(std::size_t i=0;i<pruned.size();++i) if(!(globally_live&(Mask{1}<<i))) pruned[i]=false;
+                auto pruned_case=q;
+                pruned_case.c=eligibility(p,pruned,h,gen::budget);
+                const auto cpruned=compiled(pruned_case);
+                // Availability/impossible masks intentionally change, but the
+                // selected execution and fallback semantics may not.
+                if(a.id!=cpruned.id || a.predicted!=cpruned.predicted || a.cost!=cpruned.cost ||
+                   a.fallback!=cpruned.fallback || a.eligible!=cpruned.eligible ||
+                   std::strcmp(a.reason,cpruned.reason)!=0)
+                    throw std::runtime_error("weight-family pruning changed execution");
+                ++prune_checked;
+            }
             ++checked;
             fallback_count+=a.fallback;
             if(!a.fallback) ++selections[a.id];
@@ -90,6 +113,10 @@ int main(int argc,char **argv) {
                 cases.push_back(q);
         }
     }
+    std::cout<<"policy_key="<<key<<"\nregions="<<regions.size()*2<<"\nparity_cases="<<checked
+             <<"\nmismatches=0\nweight_pruning_parity_cases="<<prune_checked<<"\nweight_pruning_mismatches=0\nfallback_cases="<<fallback_count<<"\n";
+    for(auto [id,count]:selections)std::cout<<"selected_test_cases_"<<gen::names[id]<<"="<<count<<"\n";
+    if(parity_only) { std::cout<<"timing=not_measured\n"; return 0; }
     if(cases.empty()) throw std::runtime_error("no timed cases");
     volatile std::uint64_t checksum=0;
     const auto time=[&](bool aot) {
@@ -101,9 +128,7 @@ int main(int argc,char **argv) {
     std::vector<double> ref,aot;
     for(int i=0;i<5;++i) { if(i%2==0) {ref.push_back(time(false));aot.push_back(time(true));} else {aot.push_back(time(true));ref.push_back(time(false));} }
     std::sort(ref.begin(),ref.end());std::sort(aot.begin(),aot.end());
-    std::cout<<"policy_key="<<key<<"\nregions="<<regions.size()*2<<"\nparity_cases="<<checked
-             <<"\nmismatches=0\nfallback_cases="<<fallback_count<<"\ntimed_cases="<<cases.size()
+    std::cout<<"timed_cases="<<cases.size()
              <<"\nreference_median_ns="<<ref[2]<<"\ncompiled_median_ns="<<aot[2]
              <<"\nselector_only_ratio="<<ref[2]/aot[2]<<"\nchecksum="<<checksum<<"\n";
-    for(auto [id,count]:selections)std::cout<<"selected_test_cases_"<<gen::names[id]<<"="<<count<<"\n";
 }

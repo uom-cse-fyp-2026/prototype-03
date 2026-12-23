@@ -30,6 +30,7 @@ struct Options {
     bool native_only = false;
     bool compiled_policy = false;
     bool selective_repack = false;
+    bool prune_unused_weights = false;
 };
 
 void configure(const Options & options, const std::vector<int> & layers);

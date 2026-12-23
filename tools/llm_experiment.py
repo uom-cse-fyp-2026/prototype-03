@@ -65,7 +65,17 @@ def parser():
 def identity(args, assets):
     cpu_lines = (Path("/proc/cpuinfo").read_text(encoding="utf-8").split("\n\n")[0]).splitlines()
     cpu = {line.split(":", 1)[0].strip(): line.split(":", 1)[1].strip()
-           for line in cpu_lines if ":" in line and line.split(":", 1)[0].strip() in {"model name", "flags"}}
+           for line in cpu_lines if ":" in line and line.split(":", 1)[0].strip() in {"model name", "flags", "Features", "CPU implementer", "CPU architecture",
+                     "CPU variant", "CPU part", "CPU revision"}}
+    if os.uname().machine.lower() in {"aarch64", "arm64"}:
+        fields = {"Features", "CPU implementer", "CPU architecture", "CPU variant", "CPU part", "CPU revision"}
+        affinity = set(os.sched_getaffinity(0))
+        cpu["affinity_features"] = {}
+        for block in Path("/proc/cpuinfo").read_text(encoding="utf-8").split("\n\n"):
+            row = dict((k.strip(), v.strip()) for line in block.splitlines() if ":" in line
+                       for k, v in [line.split(":", 1)])
+            if row.get("processor", "").isdigit() and int(row["processor"]) in affinity:
+                cpu["affinity_features"][row["processor"]] = {k: v for k, v in row.items() if k in fields}
     return {"model": args.model, "configuration": MODELS[args.model], "assets": assets,
             "binary_sha256": sha_file(BINARY), "cpu": cpu, "machine": os.uname().machine,
             "affinity": sorted(os.sched_getaffinity(0))[:args.threads], "threads": args.threads,

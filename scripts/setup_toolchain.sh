@@ -1,26 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-if [[ $# -ne 0 || "$(uname -s)" != Linux || "$(uname -m)" != x86_64 ]]; then
-  echo "Run just setup on x86-64 Linux." >&2
+if [[ $# -ne 0 || "$(uname -s)" != Linux ]]; then
+  echo "Run just setup on x86-64 or AArch64 Linux." >&2
   exit 2
 fi
+case "$(uname -m)" in
+  x86_64|amd64)
+    subdir=linux-64
+    suffix=""
+    spec="$root/configs/host-environment.yml"
+    ;;
+  aarch64|arm64)
+    subdir=linux-aarch64
+    suffix="-aarch64"
+    spec="$root/configs/host-environment-aarch64.yml"
+    ;;
+  *) echo "Unsupported target architecture: $(uname -m)" >&2; exit 2 ;;
+esac
 
-bootstrap="$root/.deps/bootstrap"
+# Preserve the original Xeon layout; prevent copying an incompatible host
+# toolchain into an ARM run when both architectures share model assets.
+bootstrap="$root/.deps/bootstrap$suffix"
 mamba="$bootstrap/bin/micromamba"
-toolchain="$root/.deps/toolchain"
-export MAMBA_ROOT_PREFIX="$root/.deps/mamba-root"
+toolchain="$root/.deps/toolchain$suffix"
+export MAMBA_ROOT_PREFIX="$root/.deps/mamba-root$suffix"
 mkdir -p "$bootstrap"
 exec 9>"$bootstrap/setup.lock"
 flock -x 9
 if [[ ! -x "$mamba" ]]; then
   curl --proto '=https' --fail --location --retry 3 \
-    'https://micro.mamba.pm/api/micromamba/linux-64/2.0.5' \
+    "https://micro.mamba.pm/api/micromamba/$subdir/2.0.5" \
     -o "$bootstrap/micromamba.tar.bz2"
   tar -xjf "$bootstrap/micromamba.tar.bz2" -C "$bootstrap" bin/micromamba
 fi
 
-spec="$root/configs/host-environment.yml"
 spec_hash="$(sha256sum "$spec" | cut -d' ' -f1)"
 stamp="$bootstrap/toolchain-spec.sha256"
 lockfile="$bootstrap/toolchain-explicit.txt"

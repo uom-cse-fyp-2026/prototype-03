@@ -15,6 +15,10 @@ TOOLS = {"llm-build": ("llm_assets.py", "build"),
          "llm-reference": ("llm_reference.py",),
          "llm-scored": ("scored.py",),
          "llm-repack-ablation": ("repack_ablation.py",),
+         "llm-simulate-edge": ("edge_simulation.py",),
+         "llm-framework": ("framework.py",),
+         "llm-framework-ablation": ("framework_ablation.py",),
+         "llm-policy-compile": ("aot_policy_diagnostic.py",),
          "llm-multi": ("multi_precision.py",)}
 
 
@@ -32,7 +36,7 @@ def doctor():
 
 def main():
     if sys.platform != "linux":
-        raise RuntimeError("Prototype 03 requires an x86-64 Linux environment")
+        raise RuntimeError("Prototype 03 requires Linux (x86-64 or AArch64 for native execution)")
     command, *args = sys.argv[1:] or ["help"]
     if command in {"help", "--help", "-h"}:
         print("Use just for Prototype 03 setup, build, run, generation, references, and tests.")

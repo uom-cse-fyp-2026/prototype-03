@@ -345,9 +345,15 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
     if (!layer.deployment_checked) {
         for (int p = 0; p < 2; ++p) {
             const auto *tensor = dst->src[p + 1];
-            if (state.options.selective_repack && (!tensor->buffer ||
-                ggml_backend_buffer_get_type(tensor->buffer) != ggml_backend_cpu_buffer_type()))
-                invalid("selective repack requires ordinary CPU storage for every adaptive FFN weight");
+            if (state.options.selective_repack) {
+                // The pinned model loader uses CPU_Mapped buffers for ordinary
+                // mmap-backed weights. Both CPU and CPU_Mapped store raw
+                // GGML blocks; CPU_REPACK and other extra types do not.
+                const auto buft = tensor->buffer ? ggml_backend_buffer_get_type(tensor->buffer) : nullptr;
+                const bool ordinary = buft && (buft == ggml_backend_cpu_buffer_type() ||
+                    (ggml_backend_buft_is_host(buft) && std::string(ggml_backend_buft_name(buft)) == "CPU_Mapped"));
+                if (!ordinary) invalid("selective repack requires ordinary CPU storage for every adaptive FFN weight");
+            }
             const auto weights = deployment_matrix(*dst->src[p + 1], width, state.options.rows);
             if (!weights.data || reinterpret_cast<std::uintptr_t>(weights.data) % GGML_MEM_ALIGN ||
                 !ggml_validate_row_data(weights.type, weights.data, weights.stride * weights.rows))
@@ -616,14 +622,59 @@ void configure(const Options & options, const std::vector<int> & layers) {
             std::fprintf(stderr, "Multi-precision calibrated k=%d, feature=%s\n", next->k,
                          next->use_residual ? "a8_residual" : "peak_rms");
     }
+#ifdef NM_COMPILED_POLICY
+    if (options.compiled_policy) {
+        if (options.policy.empty() || generated::key != options.policy_key ||
+            generated::k != next->k || generated::budget != options.error_budget ||
+            generated::feature != (next->use_residual ? "a8_residual" : "peak_rms") ||
+            generated::names.size() != precisions.size())
+            throw std::runtime_error("Generated policy does not match frozen policy identity");
+        for (std::size_t i=0; i<precisions.size(); ++i)
+            if (generated::names[i] != precisions[i].name)
+                throw std::runtime_error("Generated precision registry mismatch");
+        for (auto & layer : next->layers) if (layer)
+            for (int p=0; p<2; ++p) for (int h=0; h<2; ++h) {
+                if (!generated::matches(layer->id, p, h, layer->policy[p]))
+                    throw std::runtime_error("Generated policy row mismatch");
+                layer->compiled[p][h] = generated::bind(layer->id, p, h);
+                if (!layer->compiled[p][h]) throw std::runtime_error("Generated selector missing");
+            }
+        std::fprintf(stderr, "Verified and enabled AOT policy: %s\n", options.policy_key.c_str());
+    }
+#endif
+    // Memory planning folds only entries that are impossible over the whole
+    // fitted interval. Unknown/missing hardware still uses mandatory FP32.
+    // Check the compiler's retained masks against the interpreter before use.
+    std::array<bool, weight_count> needed{};
+    needed[static_cast<std::size_t>(Weight::fp32)] = true;
+    needed[static_cast<std::size_t>(Weight::w4)] = true; // deployment tensor, no sidecar
+    if (options.prune_unused_weights) {
+        if (!scored || !options.native_only || options.policy.empty())
+            throw std::runtime_error("Weight pruning requires native-only scored execution with a frozen policy");
+        std::vector<bool> all_available(precisions.size(), true);
+        for (auto & layer : next->layers) if (layer)
+            for (int p=0; p<2; ++p) for (int h=0; h<2; ++h) {
+                const auto mask = eligibility(layer->policy[p], all_available, h, options.error_budget).viable;
+#ifdef NM_COMPILED_POLICY
+                if (options.compiled_policy && (mask != generated::retained(layer->id*4+p*2+h)))
+                    throw std::runtime_error("Generated weight plan disagrees with runtime eligibility");
+#endif
+                for (std::size_t i=0; i<precisions.size(); ++i)
+                    if (mask & (Mask{1} << i)) needed[static_cast<std::size_t>(precisions[i].weight)] = true;
+            }
+    }
     std::array<bool, weight_count> loaded{};
     loaded[static_cast<std::size_t>(Weight::w4)] = true;
     for (std::size_t i = 0; i < weight_count; ++i) {
         const auto weight = static_cast<Weight>(i);
         if (weight == Weight::w4 || (weight != Weight::fp32 && options.anyprec != (weight == Weight::parent)))
             continue;
-        const bool required = (scored && options.all_layers) || (weight == Weight::fp32 && needs_reference) ||
-                              (!scored && weight == forced_weight);
+        if (options.prune_unused_weights && !needed[i]) {
+            std::fprintf(stderr, "NeuroMinds policy-pruned sidecar: %s\n", weight_format(weight).name);
+            continue;
+        }
+        const bool required = (scored && options.all_layers) || (options.prune_unused_weights && needed[i]) ||
+                              (weight == Weight::fp32 && needs_reference) || (!scored && weight == forced_weight);
         bool calibrated = false;
         if (scored && !required) {
             for (const auto layer : layers) for (const auto & policies : next->layers[layer]->policy) {
@@ -676,25 +727,11 @@ void configure(const Options & options, const std::vector<int> & layers) {
         }
     }
 #ifdef NM_COMPILED_POLICY
-    if (options.compiled_policy) {
-        if (options.policy.empty() || generated::key != options.policy_key ||
-            generated::k != next->k || generated::budget != options.error_budget ||
-            generated::feature != (next->use_residual ? "a8_residual" : "peak_rms") ||
-            generated::names.size() != precisions.size())
-            throw std::runtime_error("Generated policy does not match frozen policy identity");
-        for (std::size_t i=0; i<precisions.size(); ++i)
-            if (generated::names[i] != precisions[i].name)
-                throw std::runtime_error("Generated precision registry mismatch");
+    if (options.compiled_policy)
         for (auto & layer : next->layers) if (layer)
-            for (int p=0; p<2; ++p) for (int h=0; h<2; ++h) {
-                if (!generated::matches(layer->id, p, h, layer->policy[p]) ||
-                    (layer->candidates[p][h].viable & ~generated::retained(layer->id*4+p*2+h)))
-                    throw std::runtime_error("Generated policy row or candidate mask mismatch");
-                layer->compiled[p][h] = generated::bind(layer->id, p, h);
-                if (!layer->compiled[p][h]) throw std::runtime_error("Generated selector missing");
-            }
-        std::fprintf(stderr, "Verified and enabled AOT policy: %s\n", options.policy_key.c_str());
-    }
+            for (int p=0; p<2; ++p) for (int h=0; h<2; ++h)
+                if (layer->candidates[p][h].viable & ~generated::retained(layer->id*4+p*2+h))
+                    throw std::runtime_error("Generated policy candidate mask mismatch");
 #endif
     runtime = std::move(next);
 }

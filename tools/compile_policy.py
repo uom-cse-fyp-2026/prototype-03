@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import math
+import struct
 from pathlib import Path
 
 GGML = ("wfp32-afp32", "wfp32-abf16", "wfp32-a8", "wfp32-a4",
@@ -79,7 +80,71 @@ def read_policy(path, names=None):
             regions.setdefault(layer*4+offset,{})
     return schema,key,k,feature,budget,names,regions
 
-def compile_policy(path, output, manifest, names=None):
+def mlir_float(v):
+    # Exact IEEE-754 hexadecimal bit pattern, not a rounded decimal literal.
+    return f"0x{struct.unpack('>Q',struct.pack('>d',v))[0]:016X}"
+
+def emit_mlir(regions, names, budget, path):
+    """Emit target-independent guards and preserve all dynamic boundary checks.
+
+    Each C-ABI function returns range bits in low 32, error-valid bits in high
+    32. Only statically possible cells occur in the IR. Ordered comparisons
+    and explicit finiteness preserve the interpreter's empirical safety guard.
+    """
+    out=["// Generated policy guard IR; no fast-math.", "module {"]
+    for rid,cells in sorted(regions.items()):
+        candidates=[(i,cells[n]) for i,n in enumerate(names) if n in cells and cells[n].classification(budget)!="impossible"]
+        out += [f"  func.func @nm_guard_{rid}(%feature: f64, %viable: i32) -> i64 {{",
+                "    %zero32 = arith.constant 0 : i32", "    %zero = arith.constant 0.0 : f64",
+                f"    %max = arith.constant {mlir_float(float.fromhex('0x1.fffffffffffffp+1023'))} : f64",
+                f"    %min = arith.constant {mlir_float(-float.fromhex('0x1.fffffffffffffp+1023'))} : f64",
+                f"    %budget = arith.constant {mlir_float(budget)} : f64",
+                "    %shift = arith.constant 32 : i64"]
+        acc_r=acc_q="%zero32"
+        for i,row in candidates:
+            tag=f"_{i}"; a=lambda name: "%"+name+tag
+            low,high,*_=row.values;slope,intercept,margin=row.values[6:9]
+            for name,value in (("lo",low),("hi",high),("slope",slope),("intercept",intercept),("margin",margin)):
+                out.append(f"    {a(name)} = arith.constant {mlir_float(value)} : f64")
+            out += [f"    {a('bit')} = arith.constant {1<<i} : i32",
+                    f"    {a('lo_ok')} = arith.cmpf oge, %feature, {a('lo')} : f64",
+                    f"    {a('hi_ok')} = arith.cmpf ole, %feature, {a('hi')} : f64",
+                    f"    {a('range')} = arith.andi {a('lo_ok')}, {a('hi_ok')} : i1",
+                    f"    {a('rangebit')} = arith.select {a('range')}, {a('bit')}, %zero32 : i32"]
+            if row.classification(budget) == "within_fitted_budget":
+                # The clamped affine predictor is monotone inside the fitted
+                # interval. Both endpoints pass, so the generated guard only
+                # checks that interval. Native scoring still evaluates the
+                # prediction and guards exact numerical boundaries.
+                out.append(f"    {a('safebit')} = arith.select {a('range')}, {a('bit')}, %zero32 : i32")
+            else:
+                out += [f"    {a('mul')} = arith.mulf {a('slope')}, %feature : f64",
+                        f"    {a('prediction')} = arith.addf {a('mul')}, {a('intercept')} : f64",
+                        f"    {a('finite_lo')} = arith.cmpf oge, {a('prediction')}, %min : f64",
+                        f"    {a('finite_hi')} = arith.cmpf ole, {a('prediction')}, %max : f64",
+                        f"    {a('finite')} = arith.andi {a('finite_lo')}, {a('finite_hi')} : i1",
+                        f"    {a('positive')} = arith.cmpf ogt, {a('prediction')}, %zero : f64",
+                        f"    {a('clamp')} = arith.select {a('positive')}, {a('prediction')}, %zero : f64",
+                        f"    {a('upper')} = arith.addf {a('clamp')}, {a('margin')} : f64",
+                        f"    {a('under')} = arith.cmpf ole, {a('upper')}, %budget : f64",
+                        f"    {a('safe0')} = arith.andi {a('finite')}, {a('under')} : i1",
+                        f"    {a('safe')} = arith.andi {a('range')}, {a('safe0')} : i1",
+                        f"    {a('safebit')} = arith.select {a('safe')}, {a('bit')}, %zero32 : i32"]
+            out += [f"    {a('rm')} = arith.ori {acc_r}, {a('rangebit')} : i32",
+                    f"    {a('qm')} = arith.ori {acc_q}, {a('safebit')} : i32"]
+            acc_r,acc_q=a("rm"),a("qm")
+        out += [f"    %range = arith.andi {acc_r}, %viable : i32",
+                f"    %safe = arith.andi {acc_q}, %viable : i32",
+                "    %rl = arith.extui %range : i32 to i64",
+                "    %qh = arith.extui %safe : i32 to i64",
+                "    %high = arith.shli %qh, %shift : i64",
+                "    %result = arith.ori %rl, %high : i64",
+                "    return %result : i64", "  }"]
+    out.append("}")
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text("\n".join(out)+"\n")
+
+def compile_policy(path, output, manifest, names=None, mlir_output=None):
     schema,key,k,feature,budget,names,regions=read_policy(path,names)
     counts=Counter()
     out=["// Generated by tools/compile_policy.py; do not edit.",
@@ -100,10 +165,19 @@ def compile_policy(path, output, manifest, names=None):
         counts.update(classes.values())
         viable=[i for i,r in present if classes[i]!="impossible"]
         out.append(f"inline constexpr Region rows_{rid}{{{{"+", ".join(r.cpp() if r else "Policy{}" for r in rows)+"}};")
+        out.extend(["#ifdef NM_COMPILED_MLIR_GUARD",
+                    f'extern "C" std::uint64_t nm_guard_{rid}(double, std::uint32_t);',"#endif"])
         out.append(f"inline Decision select_{rid}(const Eligibility &c, double feature, double inspection, int previous, double transition) {{")
-        out.extend(["  Decision best = c.status;", "  double score = -1;"])
+        out.extend(["  Decision best = c.status;", "  double score = -1;", "  Mask scan = c.viable;",
+                    "#ifdef NM_COMPILED_MLIR_GUARD",
+                    f"  const auto masks = nm_guard_{rid}(feature,c.viable);",
+                    "  const auto in_range = static_cast<Mask>(masks);",
+                    "  const auto safe = static_cast<Mask>(masks >> 32);",
+                    "  best.out_of_range |= c.viable & ~in_range;",
+                    "  best.error_budget |= in_range & ~safe;",
+                    "  scan = safe;", "#endif", "  (void)scan;"])
         for i in viable:
-            out.append(f"  if (c.viable & (Mask{{1}} << {i})) consider(rows_{rid}[{i}], {i}, feature, budget, k, inspection, previous, transition, best, score);")
+            out.append(f"  if (scan & (Mask{{1}} << {i})) consider(rows_{rid}[{i}], {i}, feature, budget, k, inspection, previous, transition, best, score);")
         out.extend(["  (void)score; (void)feature; (void)inspection; (void)previous; (void)transition;",
                     "  return best;", "}"])
         out.append(f"inline constexpr Mask retained_{rid} = {sum(1<<i for i in viable)}U;")
@@ -132,9 +206,25 @@ def compile_policy(path, output, manifest, names=None):
                 "} // namespace nm_llm::multi::generated"])
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text("\n".join(out)+"\n")
+    if mlir_output is not None:
+        emit_mlir(regions,names,budget,mlir_output)
+    live = {n for r in summary for n in r["candidates"]}
+    def weight(n):
+        if n.startswith("wfp32-"):
+            return "wfp32"
+        return "parent" if schema == "nm-multi-v3-anyprec" else n.split("-",1)[0]
+    # W4 remains resident in the stock deployment even if no W4 path can
+    # be selected. FP32 is mandatory for all unprofiled/failure conditions.
+    retained = {"wfp32","w4"} | {weight(n) for n in live}
+    configured = {"wfp32","w4"} | {weight(n) for n in names}
     manifest.write_text(json.dumps(dict(schema=schema,key=key,feature=feature,k=k,budget=budget,
         native_policy_sha256=hashlib.sha256(path.read_bytes()).hexdigest(), registry=list(names),
-        classifications=dict(counts), regions=summary),indent=2)+"\n")
+        classifications=dict(counts), regions=summary, mlir_guard_module=mlir_output is not None, memory_plan={
+            "scope":"global weight-family liveness across calibrated regions and hardware states",
+            "retained_weight_families":sorted(retained), "prunable_weight_families":sorted(configured-retained),
+            "mandatory_fallback":"wfp32", "deployment_weight":"w4",
+            "runtime_pruning_supported":schema == "nm-multi-v3-ggml-dot",
+            "note":"These are weight-family candidates, not measured process RSS. A retained AnyPrecision parent stores shared planes."}),indent=2)+"\n")
     return counts
 
 if __name__ == "__main__":
@@ -142,6 +232,7 @@ if __name__ == "__main__":
     parser.add_argument("policy",type=Path)
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--manifest",type=Path,required=True)
+    parser.add_argument("--mlir-output",type=Path,help="Emit target-independent specialized guard IR")
     parser.add_argument("--registry",help="Explicit comma-separated native registry, in native order")
     args=parser.parse_args()
-    print(dict(compile_policy(args.policy,args.output,args.manifest,args.registry.split(",") if args.registry else None)))
+    print(dict(compile_policy(args.policy,args.output,args.manifest,args.registry.split(",") if args.registry else None,args.mlir_output)))

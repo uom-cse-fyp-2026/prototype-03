@@ -38,6 +38,7 @@ struct ScoredPolicy {
 
 // The standalone runner owns one llama context. Configure before graph creation.
 void require_cpu_features();
+const char * cpu_profile();
 void configure(Mode mode, const std::vector<int> & layers, int threads,
                const std::vector<LayerPolicy> & policy, const std::string & stress = "clean",
                const std::vector<ScoredPolicy> & scored = {});

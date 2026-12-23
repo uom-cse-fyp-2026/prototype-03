@@ -372,7 +372,7 @@ int main(int argc, char ** argv) {
     try {
         nm_llm::require_cpu_features();
         if (argc == 2 && std::string(argv[1]) == "--check-cpu") {
-            std::puts("CPU instruction sets verified: AVX2 FMA F16C BMI2");
+            std::printf("CPU instruction sets verified: %s\n", nm_llm::cpu_profile());
             return 0;
         }
         if (argc == 2 && std::string(argv[1]) == "--self-test") {
@@ -457,6 +457,11 @@ int main(int argc, char ** argv) {
                 (mode != Mode::multi_forced && mode != Mode::multi_probe && mode != Mode::multi_scored)))
             throw std::runtime_error("--selective-repack requires native-only all-layer multi mode");
         if (selective_repack) use_extra_bufts = true;
+        const bool prune_unused_weights = options["--prune-unused-weights"] == "1";
+        if (prune_unused_weights && (!native_only || mode != Mode::multi_scored ||
+                options["--multi-policy"].empty()))
+            throw std::runtime_error("--prune-unused-weights requires native-only scored execution with a frozen policy");
+
         auto cpus = pin_cpus(threads);
         const auto policy = read_policy(options["--policy"], layers);
         if ((mode == Mode::adaptive || mode == Mode::activation) && policy.empty())
@@ -483,7 +488,7 @@ int main(int argc, char ** argv) {
                 options["--multi-policy"], options["--multi-policy-key"], options.at("--stress"),
                 std::stoi(options.at("--width")), std::stoi(options.at("--ffn-width")), budget,
                 options.count("--combined-error-budget") ? std::stod(options.at("--combined-error-budget")) : .10,
-                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers, backend == "anyprec", native_only, options["--compiled-policy"] == "1", selective_repack}, layers);
+                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers, backend == "anyprec", native_only, options["--compiled-policy"] == "1", selective_repack, prune_unused_weights}, layers);
         }
         llama_backend_init();
         auto params = llama_model_default_params();

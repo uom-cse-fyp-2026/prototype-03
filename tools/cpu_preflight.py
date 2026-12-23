@@ -8,16 +8,22 @@ import sys
 
 
 def verify_hardware():
-    if sys.platform != "linux" or os.uname().machine != "x86_64":
-        raise RuntimeError("Run native validation and experiments on the x86-64 Linux VM")
-    required = {"avx2", "fma", "f16c", "bmi2"}
+    machine = os.uname().machine.lower() if sys.platform == "linux" else ""
+    if machine in {"x86_64", "amd64"}:
+        required = {"avx2", "fma", "f16c", "bmi2"}
+        feature_key = "flags"
+    elif machine in {"aarch64", "arm64"}:
+        required = {"fp", "asimd"}
+        feature_key = "features"
+    else:
+        raise RuntimeError("Run native validation and experiments on x86-64 or AArch64 Linux")
     allowed = set(os.sched_getaffinity(0))
     flags = {}
     for block in Path("/proc/cpuinfo").read_text(encoding="utf-8").split("\n\n"):
-        info = {key.strip(): value.strip() for line in block.splitlines() if ":" in line
+        info = {key.strip().lower(): value.strip() for line in block.splitlines() if ":" in line
                 for key, value in [line.split(":", 1)]}
         if "processor" in info:
-            flags[int(info["processor"])] = set(info.get("flags", "").split())
+            flags[int(info["processor"])] = set(info.get(feature_key, "").lower().split())
     missing = {cpu: sorted(required - flags.get(cpu, set())) for cpu in sorted(allowed)
                if required - flags.get(cpu, set())}
     if missing:

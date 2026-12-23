@@ -194,7 +194,8 @@ def install_packages(python, *requirements):
 def model_python(convert=False):
     flavor = "convert" if convert else "fetch"
     requirements_key = CATALOG["llama_cpp"][:12] if convert else "hub036"
-    environment = DEPS / "llm-envs" / f"{flavor}-{requirements_key}-py{sys.version_info.major}.{sys.version_info.minor}"
+    suffix = "-aarch64" if os.uname().machine.lower() in {"aarch64", "arm64"} else ""
+    environment = DEPS / "llm-envs" / f"{flavor}-{requirements_key}-py{sys.version_info.major}.{sys.version_info.minor}{suffix}"
     python = environment / "bin/python"
     with locked(environment / "install.lock"):
         if not (environment / ".nm-ready").is_file() or not python.is_file():

@@ -380,7 +380,17 @@ def verify_anyprec(binary, folder, native, legacy_fp, replay_command, measuremen
     print("qwen3: AnyPrecision W3–W8 matched dense references, mixed gate/up selection and replay verified")
 
 
-def verify_all_layers(binary, quantizer):
+def compiled_fixture_policy(layers):
+    # Only FP32/reference and W4 are permitted; keeping W4 more expensive
+    # guarantees FP32 wins on both hardware states. On unprofiled hardware
+    # fallback remains FP32. This isolates real sidecar residency/parity.
+    names=("wfp32-afp32","w8-a8","w4-a8","w3-a8","w6-a8","w2-a8")
+    return "nm-multi-v3-ggml-dot fixtureprune 1 peak_rms 0.1\n" + "".join(
+        f'{layer} {p} {name} {h} 16 0 999 0 0 0 0 0 {0 if name==names[0] else .01 if name=="w4-a8" else .5} 0 {100 if name=="w4-a8" else 10} 0 0 0\n'
+        for layer in layers for p in (0,1) for h in (0,1) for name in names)
+
+
+def verify_all_layers(binary, quantizer, compiled_fixture=False):
     config = experiment.MODELS["qwen3-0.6b"]
     depth, layers = config["layers"], config["projections"]
     assert layers == list(range(28))
@@ -424,6 +434,120 @@ def verify_all_layers(binary, quantizer):
             if mode == "multi-scored":
                 assert {row["loaded_mask"].bit_count() for row in operations} == {29 if "anyprec" in options else 21}
                 assert all(row["precision"] == "wfp32-afp32" and row["fallback"] for row in operations)
+        # W4 is viable but slower than the FP32 path in this synthetic
+        # policy. Every other quantized family is outside the fitted budget.
+        # Weight residency planning must omit these four sidecars.
+        policy = folder / "prune-policy.txt"
+        policy.write_text(compiled_fixture_policy(layers))
+        args = [*base,*layer_args,"--mode","multi-scored",*variants,
+                "--native-only","1","--weight-backend","ggml","--multi-policy",str(policy),
+                "--multi-policy-key","fixtureprune","--combined-error-budget","0.1"]
+        outcomes = []
+        for pruning in ([],["--prune-unused-weights","1"]):
+            result=subprocess.run([*args,*pruning],capture_output=True,text=True)
+            if result.returncode:
+                raise RuntimeError(result.stderr)
+            output.write_text(result.stdout)
+            cs, rows=experiment.read_traces(output)
+            assert len(rows)==2*len(required)
+            assert all(r["precision"]=="wfp32-afp32" for r in rows)
+            if pruning:
+                assert {r["loaded_mask"].bit_count() for r in rows}=={2} # F32 + deployment Q4
+                assert result.stderr.count("policy-pruned sidecar:")==4
+            else:
+                assert {r["loaded_mask"].bit_count() for r in rows}=={6}
+            outcomes.append((cs,rows))
+        assert abs(outcomes[0][0][0]["nll"]-outcomes[1][0][0]["nll"])<1e-5
+        assert outcomes[1][1][0]["resident_variant_bytes"]<outcomes[0][1][0]["resident_variant_bytes"]
+        print("Native-only weight liveness: reference parity, 4 unused sidecars omitted",
+              "resident bytes before/after", outcomes[0][1][0]["resident_variant_bytes"],
+              outcomes[1][1][0]["resident_variant_bytes"],
+              "NLL before/after", outcomes[0][0][0]["nll"], outcomes[1][0][0]["nll"],
+              "observed hardware", sorted({r["hardware"] for r in outcomes[0][1]}))
+        if compiled_fixture:
+            for pruning, expected in (([],outcomes[0]),(["--prune-unused-weights","1"],outcomes[1])):
+                result=subprocess.run([*args,"--compiled-policy","1",*pruning],capture_output=True,text=True,check=True)
+                assert "Verified and enabled AOT policy:" in result.stderr
+                output.write_text(result.stdout)
+                cs, rows=experiment.read_traces(output)
+                assert len(rows)==2*len(required)
+                assert all(r["precision"]=="wfp32-afp32" for r in rows)
+                assert abs(cs[0]["nll"]-expected[0][0]["nll"])<1e-5
+                assert rows[0]["resident_variant_bytes"]==expected[1][0]["resident_variant_bytes"]
+            print("AOT MLIR native integration: compiled and interpreted NLL/residency parity",
+                  "last compiled NLL", cs[0]["nll"], "last resident bytes", rows[0]["resident_variant_bytes"],
+                  "observed hardware", sorted({r["hardware"] for r in rows}))
+            # Let the actual scheduler monitor collect multiple samples before
+            # the held-out trace; unlike replay, this may remain unknown on a
+            # virtualized host, which is an acceptable safe fallback.
+            original_request = input_path.read_text()
+            try:
+                requests = [experiment.request("warmup-active", "Native warmup.",
+                                               task="generation-timing", tokens=256),
+                            experiment.request("active-heldout", "Held out synthetic decoder active policy test. " * 4,
+                                               tokens=16)]
+                input_path.write_text("".join("\t".join(map(str, r))+"\n" for r in requests))
+                active_outcomes=[]
+                for compiled in ([], ["--compiled-policy","1"]):
+                    result=subprocess.run([*args,*compiled,"--prune-unused-weights","1","--detailed-trace","1"],
+                                          capture_output=True,text=True,check=True)
+                    output.write_text(result.stdout)
+                    cs, rows=experiment.read_traces(output)
+                    selected=[r for r in rows if r["case"]=="active-heldout"]
+                    case=next(c for c in cs if c["case"]=="active-heldout")
+                    assert len(selected)==16*len(required) and all(r["precision"]=="wfp32-afp32" for r in selected)
+                    active=sum(not r["fallback"] and r["eligible_mask"].bit_count()==2 for r in selected)
+                    active_outcomes.append((case["nll"], case["token_fingerprint"], active,
+                                            sorted({r["hardware"] for r in selected})))
+                assert abs(active_outcomes[0][0]-active_outcomes[1][0])<1e-5
+                assert active_outcomes[0][1]==active_outcomes[1][1]
+                print("Warm native interpreted/compiled (NLL, fingerprint, active decisions, hardware)", active_outcomes)
+            finally:
+                input_path.write_text(original_request)
+
+        if os.uname().machine.lower() in ("x86_64", "amd64"):
+            # End-to-end selective repack: verify actual loader markers and graph
+            # execution, rather than relying only on fabricated stderr fixtures.
+            from repack_ablation import check_repack_log
+            rates = {}
+            for enabled, name in ((0, "repack-off"), (1, "repack-on")):
+                result = subprocess.run([*base, *layer_args, "--mode", "stock",
+                                         "--stock-repack", str(enabled), "--detailed-trace", "1"],
+                                        capture_output=True, text=True, check=True)
+                output.write_text(result.stdout)
+                cases, operations = experiment.read_traces(output)
+                assert not operations and len(cases) == 1 and cases[0]["decode_steps"] == 2
+                logfile = folder / f"{name}.log"
+                logfile.write_text(result.stderr)
+                count = check_repack_log(logfile, name)
+                rates[name] = (cases[0]["nll"], cases[0]["decode_steps"] * 1e6 / cases[0]["decode_us"], count, cases[0]["token_fingerprint"])
+            assert all(math.isfinite(row[0]) and row[0] >= 0 for row in rates.values())
+            assert rates["repack-on"][3] == rates["repack-off"][3]
+            print("Stock repack fixture: (nll, decode tok/s, repacked tensors, fingerprint)", rates)
+
+            for mode, candidates in (("multi-forced", ["--precision", "w4-a8"]), ("multi-scored", [])):
+                outcomes = []
+                for selective in (False, True):
+                    flags = ["--selective-repack", "1"] if selective else []
+                    result = subprocess.run([*base, *layer_args, "--mode", mode, *variants,
+                                             "--native-only", "1", *candidates, *flags, "--detailed-trace", "1"],
+                                            capture_output=True, text=True, check=True)
+                    output.write_text(result.stdout)
+                    cases, operations = experiment.read_traces(output)
+                    assert len(cases) == 1 and len(operations) == 2 * len(required)
+                    assert {(r["layer"], r["projection"]) for r in operations} == required
+                    assert {r["precision"] for r in operations} == (
+                        {"w4-a8"} if mode == "multi-forced" else {"wfp32-afp32"})
+                    if mode == "multi-scored":
+                        assert {r["loaded_mask"].bit_count() for r in operations} == {6}
+                        assert all(r["fallback"] for r in operations)
+                    logfile = folder / f"{mode}-{selective}.log"
+                    logfile.write_text(result.stderr)
+                    count = experiment.verify_selective_repack_log(logfile, layers) if selective else (0, 0)
+                    outcomes.append((cases[0]["nll"], cases[0]["decode_steps"] * 1e6 / cases[0]["decode_us"], count, cases[0]["token_fingerprint"]))
+                assert all(math.isfinite(row[0]) and row[0] >= 0 for row in outcomes)
+                assert outcomes[1][3] == outcomes[0][3]
+                print(f"{mode} fixture: no repack vs selective (nll, decode tok/s, raw/repacked tensors, fingerprint):", outcomes)
         insufficient = subprocess.run([*base, *layer_args, "--mode", "multi-scored", *variants,
                                        "--variant-memory-mib", "30"], capture_output=True, text=True)
         assert insufficient.returncode and "memory budget" in insufficient.stderr
@@ -435,10 +559,18 @@ def verify_all_layers(binary, quantizer):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("build", type=Path)
+    parser.add_argument("build", type=Path, nargs="?")
+    parser.add_argument("--write-compiled-policy", type=Path)
+    parser.add_argument("--compiled-fixture", action="store_true")
     args = parser.parse_args()
+    if args.write_compiled_policy:
+        args.write_compiled_policy.write_text(compiled_fixture_policy(range(28)))
+        print(args.write_compiled_policy)
+        raise SystemExit(0)
+    if args.build is None:
+        parser.error("build is required unless --write-compiled-policy is used")
     binary, quantizer = (str((args.build / "bin" / name).resolve()) for name in ("nm-llm", "llama-quantize"))
     subprocess.run([binary, "--self-test"], check=True)
     for arch in ("qwen3", "llama"):
         verify(binary, quantizer, arch)
-    verify_all_layers(binary, quantizer)
+    verify_all_layers(binary, quantizer, args.compiled_fixture)

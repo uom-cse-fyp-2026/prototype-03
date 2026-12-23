@@ -1,9 +1,13 @@
 NM_PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-NM_TOOLCHAIN="$NM_PROJECT_ROOT/.deps/toolchain"
-NM_MICROMAMBA="$NM_PROJECT_ROOT/.deps/bootstrap/bin/micromamba"
+NM_TOOLCHAIN_SUFFIX=""
+case "$(uname -m)" in
+    aarch64|arm64) NM_TOOLCHAIN_SUFFIX="-aarch64" ;;
+esac
+NM_TOOLCHAIN="$NM_PROJECT_ROOT/.deps/toolchain$NM_TOOLCHAIN_SUFFIX"
+NM_MICROMAMBA="$NM_PROJECT_ROOT/.deps/bootstrap$NM_TOOLCHAIN_SUFFIX/bin/micromamba"
 
 if [[ -x "$NM_MICROMAMBA" && -x "$NM_TOOLCHAIN/bin/python" ]]; then
-  export MAMBA_ROOT_PREFIX="$NM_PROJECT_ROOT/.deps/mamba-root"
+  export MAMBA_ROOT_PREFIX="$NM_PROJECT_ROOT/.deps/mamba-root$NM_TOOLCHAIN_SUFFIX"
   eval "$("$NM_MICROMAMBA" shell hook --shell bash)"
   micromamba activate "$NM_TOOLCHAIN"
   export NM_LLVM_BIN="${NM_LLVM_BIN:-$NM_TOOLCHAIN/bin}"
