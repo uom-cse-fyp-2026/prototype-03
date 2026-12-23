@@ -1,0 +1,964 @@
+{
+  "status": "infeasible",
+  "candidate_grid": [
+    1,
+    5,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    25,
+    30,
+    40,
+    80,
+    160
+  ],
+  "candidates": [
+    {
+      "k": 1,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 1306404.6977082368,
+      "mean_measured_joint_error": 0.06082513194073728,
+      "max_measured_joint_error": 0.10487568088845338,
+      "budget_violations": 4,
+      "fallback_count": 246,
+      "transition_count": 534,
+      "replay_feasible": false
+    },
+    {
+      "k": 5,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 1379416.939603831,
+      "mean_measured_joint_error": 0.05085293274047633,
+      "max_measured_joint_error": 0.09903232988957174,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 583,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.04251020678172779,
+            "activation_error": 0.021090106014983092,
+            "joint_error": 0.04916973276769993,
+            "median_weight_error": 0.046983921894520386,
+            "p95_weight_error": 0.08127649813342426,
+            "max_weight_error": 0.09343458002850868,
+            "median_activation_error": 0.020033665591416325,
+            "p95_activation_error": 0.03350200850278473,
+            "max_activation_error": 0.04714201016213299,
+            "median_joint_error": 0.04978085035767703,
+            "p95_joint_error": 0.08553188471468229,
+            "max_joint_error": 0.10041529912020769,
+            "error_budget_violations": 1,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0005580357142857143
+          },
+          "relative_prompt_perplexity_change": -0.036416088518974155,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 67.6322585022946
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 10,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 1746461.08260421,
+      "mean_measured_joint_error": 0.020876504022009974,
+      "max_measured_joint_error": 0.09541612545874992,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 715,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.011231150017976196,
+            "activation_error": 0.013425653385438314,
+            "joint_error": 0.0179728144019089,
+            "median_weight_error": 0.007978895230371312,
+            "p95_weight_error": 0.021400880524298834,
+            "max_weight_error": 0.08383707648995681,
+            "median_activation_error": 0.013123443696659017,
+            "p95_activation_error": 0.021979186183280992,
+            "max_activation_error": 0.02994574103795055,
+            "median_joint_error": 0.01598669072436188,
+            "p95_joint_error": 0.033786058736199095,
+            "max_joint_error": 0.09078412767832002,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.050215966085780384,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 73.71280991229916
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 12,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 1895007.257258152,
+      "mean_measured_joint_error": 0.014885560406449248,
+      "max_measured_joint_error": 0.09541612545874992,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 520,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.008015320129948978,
+            "activation_error": 0.00980497172374695,
+            "joint_error": 0.013125832457033094,
+            "median_weight_error": 0.005668594817556789,
+            "p95_weight_error": 0.020755921231946056,
+            "max_weight_error": 0.08397843797089964,
+            "median_activation_error": 0.00871812944149726,
+            "p95_activation_error": 0.019609512156955493,
+            "max_activation_error": 0.030614064572696918,
+            "median_joint_error": 0.01047099701555934,
+            "p95_joint_error": 0.03281952389390517,
+            "max_joint_error": 0.08989626970778677,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.030567558984806897,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 72.33372280594753
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 14,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 1942044.858125517,
+      "mean_measured_joint_error": 0.012831434695992556,
+      "max_measured_joint_error": 0.09370615837232256,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 409,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.005616250404821025,
+            "activation_error": 0.007787008263139867,
+            "joint_error": 0.009824986452504306,
+            "median_weight_error": 0.0044867847651459195,
+            "p95_weight_error": 0.009120931771164196,
+            "max_weight_error": 0.05914113749501647,
+            "median_activation_error": 0.007431722508861831,
+            "p95_activation_error": 0.015988712983455892,
+            "max_activation_error": 0.03049756716285102,
+            "median_joint_error": 0.008698949221623908,
+            "p95_joint_error": 0.019584137135786727,
+            "max_joint_error": 0.06210721481789539,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.027076659720442597,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 72.08870273178495
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 16,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 1989296.5801137045,
+      "mean_measured_joint_error": 0.010754247849856072,
+      "max_measured_joint_error": 0.03583287467738548,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 376,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.00530797691032391,
+            "activation_error": 0.008595959268593021,
+            "joint_error": 0.010118199542426758,
+            "median_weight_error": 0.00476160769860968,
+            "p95_weight_error": 0.008372803192743593,
+            "max_weight_error": 0.021423362710699525,
+            "median_activation_error": 0.007883020709059274,
+            "p95_activation_error": 0.014914990095168107,
+            "max_activation_error": 0.0301352361090892,
+            "median_joint_error": 0.009294113131930952,
+            "p95_joint_error": 0.01714650157967054,
+            "max_joint_error": 0.03673683589558833,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.03976878090716096,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 72.97954037531018
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 18,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 1992219.0722855786,
+      "mean_measured_joint_error": 0.010656182119136314,
+      "max_measured_joint_error": 0.035195992084582205,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 374,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.005123447564312058,
+            "activation_error": 0.008399490111389348,
+            "joint_error": 0.00984951670569788,
+            "median_weight_error": 0.00476160769860968,
+            "p95_weight_error": 0.007971361139924783,
+            "max_weight_error": 0.01894057245610157,
+            "median_activation_error": 0.007883020709059274,
+            "p95_activation_error": 0.013546221567258229,
+            "max_activation_error": 0.02673857088918853,
+            "median_joint_error": 0.009263599218715878,
+            "p95_joint_error": 0.015574217118878063,
+            "max_joint_error": 0.03001118221388121,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.018781271637285935,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 71.50646404501131
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 20,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 1996423.9410004192,
+      "mean_measured_joint_error": 0.01052109386828698,
+      "max_measured_joint_error": 0.03190600559904774,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 371,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.005108666171301626,
+            "activation_error": 0.008388863783241218,
+            "joint_error": 0.009833151473333246,
+            "median_weight_error": 0.00476160769860968,
+            "p95_weight_error": 0.00795835137027782,
+            "max_weight_error": 0.011765398007039997,
+            "median_activation_error": 0.007886387910566443,
+            "p95_activation_error": 0.013531244899451424,
+            "max_activation_error": 0.02673857088918853,
+            "median_joint_error": 0.009294113131930952,
+            "p95_joint_error": 0.015443177278516584,
+            "max_joint_error": 0.02941000307329611,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.009295445288369786,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 70.84067059195156
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 25,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 1998757.3196215094,
+      "mean_measured_joint_error": 0.010470433902829165,
+      "max_measured_joint_error": 0.02712399924097214,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 362,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.004623167231867777,
+            "activation_error": 0.007609087712307022,
+            "joint_error": 0.00891350882963181,
+            "median_weight_error": 0.004482531919154012,
+            "p95_weight_error": 0.0076895244958979396,
+            "max_weight_error": 0.011765398007039997,
+            "median_activation_error": 0.007486614396433742,
+            "p95_activation_error": 0.013170372427741403,
+            "max_activation_error": 0.02673857088918853,
+            "median_joint_error": 0.00876025177669408,
+            "p95_joint_error": 0.015120050898522119,
+            "max_joint_error": 0.02941000307329611,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.009019338064857108,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 70.82129111197845
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 30,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 2021113.0531973452,
+      "mean_measured_joint_error": 0.010255004528969616,
+      "max_measured_joint_error": 0.01998297806291833,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 373,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.004818218036824983,
+            "activation_error": 0.007843538975763693,
+            "joint_error": 0.00921106029148107,
+            "median_weight_error": 0.004569816805766745,
+            "p95_weight_error": 0.0071417541045777945,
+            "max_weight_error": 0.009260957684545358,
+            "median_activation_error": 0.007629634026157416,
+            "p95_activation_error": 0.012289794452137895,
+            "max_activation_error": 0.017096835830921666,
+            "median_joint_error": 0.00893725573875042,
+            "p95_joint_error": 0.014148308783409416,
+            "max_joint_error": 0.019372234024469585,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.05315022014867621,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 73.91876003966084
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 40,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 2106896.3600033526,
+      "mean_measured_joint_error": 0.00967077885524364,
+      "max_measured_joint_error": 0.01956660846397327,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 385,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.004577888793479309,
+            "activation_error": 0.007399780712129594,
+            "joint_error": 0.008711721521861423,
+            "median_weight_error": 0.004451955635610748,
+            "p95_weight_error": 0.006834176086963159,
+            "max_weight_error": 0.00926448141818182,
+            "median_activation_error": 0.007419925272088006,
+            "p95_activation_error": 0.011507638067412757,
+            "max_activation_error": 0.01450059156301735,
+            "median_joint_error": 0.008649546707336093,
+            "p95_joint_error": 0.013408220962627266,
+            "max_joint_error": 0.016422085854787546,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.04545383140715553,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 73.37856406222839
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 80,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 3517181.580037394,
+      "mean_measured_joint_error": 0.00246886959406822,
+      "max_measured_joint_error": 0.01956660846397327,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 93,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.0009715956849925292,
+            "activation_error": 0.001573268842584254,
+            "joint_error": 0.0018510469870208772,
+            "median_weight_error": 0.0,
+            "p95_weight_error": 0.0060313500680407445,
+            "max_weight_error": 0.007235863932807795,
+            "median_activation_error": 0.0,
+            "p95_activation_error": 0.00954977172037893,
+            "max_activation_error": 0.012294649955624704,
+            "median_joint_error": 0.0,
+            "p95_joint_error": 0.011287183839271237,
+            "max_joint_error": 0.014037011277086038,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.029237582431867803,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 72.24037409292043
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 160,
+      "feature": "peak_rms",
+      "samples": 5376,
+      "estimated_projection_us": 4667989.87200003,
+      "mean_measured_joint_error": 0.0,
+      "max_measured_joint_error": 0.0,
+      "budget_violations": 0,
+      "fallback_count": 246,
+      "transition_count": 0,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.0,
+            "activation_error": 0.0,
+            "joint_error": 0.0,
+            "median_weight_error": 0.0,
+            "p95_weight_error": 0.0,
+            "max_weight_error": 0.0,
+            "median_activation_error": 0.0,
+            "p95_activation_error": 0.0,
+            "max_activation_error": 0.0,
+            "median_joint_error": 0.0,
+            "p95_joint_error": 0.0,
+            "max_joint_error": 0.0,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.02256469812964812,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 71.77201609035689
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 1,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 1369427.096773111,
+      "mean_measured_joint_error": 0.054906980158671986,
+      "max_measured_joint_error": 0.10287709885449424,
+      "budget_violations": 2,
+      "fallback_count": 256,
+      "transition_count": 441,
+      "replay_feasible": false
+    },
+    {
+      "k": 5,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 1458798.953471249,
+      "mean_measured_joint_error": 0.043298999486274574,
+      "max_measured_joint_error": 0.09903232988957174,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 473,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.03189773118113735,
+            "activation_error": 0.020390017933842007,
+            "joint_error": 0.039685998650510666,
+            "median_weight_error": 0.02254628604865854,
+            "p95_weight_error": 0.07519288111062382,
+            "max_weight_error": 0.09363548579296346,
+            "median_activation_error": 0.01970500639672983,
+            "p95_activation_error": 0.03421137741685258,
+            "max_activation_error": 0.05269622075384687,
+            "median_joint_error": 0.038086741230499106,
+            "p95_joint_error": 0.07900819004082466,
+            "max_joint_error": 0.10045772435396952,
+            "error_budget_violations": 1,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0005580357142857143
+          },
+          "relative_prompt_perplexity_change": 0.06367085445369969,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 74.657184841536
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 10,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 1745074.8874140894,
+      "mean_measured_joint_error": 0.02094600107336758,
+      "max_measured_joint_error": 0.09370615837232256,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 655,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.012499875725781071,
+            "activation_error": 0.01546805042356016,
+            "joint_error": 0.02023459563626768,
+            "median_weight_error": 0.011920401986639628,
+            "p95_weight_error": 0.021267940530553312,
+            "max_weight_error": 0.06130942031453576,
+            "median_activation_error": 0.01558027607945558,
+            "p95_activation_error": 0.024801596989631206,
+            "max_activation_error": 0.03157601264997041,
+            "median_joint_error": 0.019727890973279708,
+            "p95_joint_error": 0.03383512235137035,
+            "max_joint_error": 0.06735397876716963,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.00620051378777986,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 70.6234427980866
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 12,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 1845533.786278281,
+      "mean_measured_joint_error": 0.016464503654330147,
+      "max_measured_joint_error": 0.09370615837232256,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 821,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.009976458687673688,
+            "activation_error": 0.012411384539040874,
+            "joint_error": 0.01627760852545015,
+            "median_weight_error": 0.006724418305952183,
+            "p95_weight_error": 0.019476942825212944,
+            "max_weight_error": 0.061418625622711484,
+            "median_activation_error": 0.011348507754042265,
+            "p95_activation_error": 0.020763928929653033,
+            "max_activation_error": 0.02963518287280771,
+            "median_joint_error": 0.013248060925174398,
+            "p95_joint_error": 0.030811316160827242,
+            "max_joint_error": 0.0657223523973191,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": -0.0016713840294095839,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 70.0709281475903,
+          "timed_relative_prompt_perplexity_change": 0.026287331135130376
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 14,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 1911301.396189039,
+      "mean_measured_joint_error": 0.014053599889856942,
+      "max_measured_joint_error": 0.09370615837232256,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 714,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.006692120682646395,
+            "activation_error": 0.008681929347368458,
+            "joint_error": 0.011273935440964793,
+            "median_weight_error": 0.005295221604902282,
+            "p95_weight_error": 0.014737262281168175,
+            "max_weight_error": 0.06013949286303635,
+            "median_activation_error": 0.00826489946321188,
+            "p95_activation_error": 0.017208062957129764,
+            "max_activation_error": 0.03150826516594428,
+            "median_joint_error": 0.009809604344595026,
+            "p95_joint_error": 0.024355142772403537,
+            "max_joint_error": 0.06443575567341181,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.016721860286860624,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 71.36191758760893
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 16,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 1971839.1845052636,
+      "mean_measured_joint_error": 0.011727692597570496,
+      "max_measured_joint_error": 0.060598568890896994,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 663,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.005785752699143686,
+            "activation_error": 0.008915873839794555,
+            "joint_error": 0.010707500460281844,
+            "median_weight_error": 0.005092458847350716,
+            "p95_weight_error": 0.008893961385627192,
+            "max_weight_error": 0.048791599967444046,
+            "median_activation_error": 0.00805589313383328,
+            "p95_activation_error": 0.015907246417914404,
+            "max_activation_error": 0.03144118654716822,
+            "median_joint_error": 0.009558527836874395,
+            "p95_joint_error": 0.018105843767706138,
+            "max_joint_error": 0.05232451547699431,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.05029314432399068,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 73.71822691697847
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 18,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 2002825.697720067,
+      "mean_measured_joint_error": 0.010778643230072524,
+      "max_measured_joint_error": 0.0345745437555537,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 529,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.004891196281396706,
+            "activation_error": 0.007995762911734195,
+            "joint_error": 0.009386774842798446,
+            "median_weight_error": 0.004547589348373748,
+            "p95_weight_error": 0.007974037517225408,
+            "max_weight_error": 0.021402799181200895,
+            "median_activation_error": 0.007638952531956079,
+            "p95_activation_error": 0.013883309492933685,
+            "max_activation_error": 0.02673857088918853,
+            "median_joint_error": 0.00895504960809573,
+            "p95_joint_error": 0.01577535736453681,
+            "max_joint_error": 0.0332993645590671,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.039782978107748335,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 72.98053685182737
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 20,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 2011734.237167049,
+      "mean_measured_joint_error": 0.010526577515074294,
+      "max_measured_joint_error": 0.029157400050073966,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 434,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.0049803329824161385,
+            "activation_error": 0.008214731524120021,
+            "joint_error": 0.009614400928311255,
+            "median_weight_error": 0.004676835334112769,
+            "p95_weight_error": 0.007675960823358429,
+            "max_weight_error": 0.011765398007039997,
+            "median_activation_error": 0.007859997156227278,
+            "p95_activation_error": 0.013507025559161799,
+            "max_activation_error": 0.02673857088918853,
+            "median_joint_error": 0.009180190404970204,
+            "p95_joint_error": 0.015316826572171004,
+            "max_joint_error": 0.02941000307329611,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.0525248147205688,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 73.87486393359418
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 25,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 2015672.2740440895,
+      "mean_measured_joint_error": 0.010438055065157423,
+      "max_measured_joint_error": 0.02712399924097214,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 404,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.0046390558701550405,
+            "activation_error": 0.00763008105052281,
+            "joint_error": 0.008935928023452942,
+            "median_weight_error": 0.0044786088210348185,
+            "p95_weight_error": 0.007566215543674668,
+            "max_weight_error": 0.011765398007039997,
+            "median_activation_error": 0.007504122938076297,
+            "p95_activation_error": 0.013098821686213045,
+            "max_activation_error": 0.02673857088918853,
+            "median_joint_error": 0.008760524318965426,
+            "p95_joint_error": 0.01506767234361085,
+            "max_joint_error": 0.02941000307329611,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.05844194558712745,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 74.29017693289894
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 30,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 2053598.9712158141,
+      "mean_measured_joint_error": 0.010129704154194587,
+      "max_measured_joint_error": 0.022840182882120492,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 424,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.004958179493359297,
+            "activation_error": 0.008121596783036165,
+            "joint_error": 0.009525224537020566,
+            "median_weight_error": 0.004662990500695298,
+            "p95_weight_error": 0.007224993344181067,
+            "max_weight_error": 0.009611008228083327,
+            "median_activation_error": 0.007799806410821304,
+            "p95_activation_error": 0.012675573579492743,
+            "max_activation_error": 0.018549926795521334,
+            "median_joint_error": 0.009078766495523027,
+            "p95_joint_error": 0.014511640363510688,
+            "max_joint_error": 0.020643793863166178,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.03585249677660496,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 72.70466328621568
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 40,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 2138144.616927002,
+      "mean_measured_joint_error": 0.009526282291149017,
+      "max_measured_joint_error": 0.01956660846397327,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 414,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.00469565071487361,
+            "activation_error": 0.0076591183993295325,
+            "joint_error": 0.00899262750305393,
+            "median_weight_error": 0.00449891612530065,
+            "p95_weight_error": 0.006905734232333324,
+            "max_weight_error": 0.008754539018811777,
+            "median_activation_error": 0.007524761938695487,
+            "p95_activation_error": 0.011877189997165513,
+            "max_activation_error": 0.014786420334438766,
+            "median_joint_error": 0.008802660609982783,
+            "p95_joint_error": 0.013732132293566556,
+            "max_joint_error": 0.017023637207547983,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.06612598639835054,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 74.82950623084048
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 80,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 3556986.8803041475,
+      "mean_measured_joint_error": 0.0024024373434378245,
+      "max_measured_joint_error": 0.01956660846397327,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 171,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.0009796905209062765,
+            "activation_error": 0.0015772816764577176,
+            "joint_error": 0.0018594202113583205,
+            "median_weight_error": 0.0,
+            "p95_weight_error": 0.006021355097195268,
+            "max_weight_error": 0.007235863932807795,
+            "median_activation_error": 0.0,
+            "p95_activation_error": 0.009457818311764897,
+            "max_activation_error": 0.012158558209337159,
+            "median_joint_error": 0.0,
+            "p95_joint_error": 0.011171407147988909,
+            "max_joint_error": 0.013823085144586559,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.010174123627249232,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 70.90234347777644
+        }
+      },
+      "native_feasible": false
+    },
+    {
+      "k": 160,
+      "feature": "a8_residual",
+      "samples": 5376,
+      "estimated_projection_us": 4685541.552000037,
+      "mean_measured_joint_error": 0.0,
+      "max_measured_joint_error": 0.0,
+      "budget_violations": 0,
+      "fallback_count": 256,
+      "transition_count": 0,
+      "replay_feasible": true,
+      "native_validation": {
+        "idle": {
+          "trajectory": {
+            "weight_error": 0.0,
+            "activation_error": 0.0,
+            "joint_error": 0.0,
+            "median_weight_error": 0.0,
+            "p95_weight_error": 0.0,
+            "max_weight_error": 0.0,
+            "median_activation_error": 0.0,
+            "p95_activation_error": 0.0,
+            "max_activation_error": 0.0,
+            "median_joint_error": 0.0,
+            "p95_joint_error": 0.0,
+            "max_joint_error": 0.0,
+            "error_budget_violations": 0,
+            "error_samples": 1792,
+            "error_budget_violation_fraction": 0.0
+          },
+          "relative_prompt_perplexity_change": 0.02256469812964812,
+          "quality_reference": "stock",
+          "reference_perplexity": 70.18823965039434,
+          "audit_perplexity": 71.77201609035689
+        }
+      },
+      "native_feasible": false
+    }
+  ],
+  "selected_k": null,
+  "selected_feature": null,
+  "selection_reason": "No tested policy satisfied both replay and native validation constraints.",
+  "quality_reference": "stock",
+  "quality_relative_limit": 0.0,
+  "quality_validation_source": "independent calibration-validation prompt split",
+  "recommended_mode": "stock"
+}
