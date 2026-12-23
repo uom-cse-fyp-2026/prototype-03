@@ -205,7 +205,7 @@ def read_traces(path):
             kind, *row = line.rstrip("\r\n").split("\t")
             if kind == "case":
                 current = {"case": row[0], "condition": row[1], "prefix": int(row[2])}
-                steps, details = [], {}
+                steps, details, quality_tokens = [], {}, []
             elif kind == "op" and current is not None and len(row) == len(OP_FIELDS):
                 numbers = [int(value) for value in row[:5]] + [float(value) for value in row[5:]]
                 operations.append({**current, **dict(zip(OP_FIELDS, numbers))})
@@ -228,6 +228,15 @@ def read_traces(path):
                     raise ValueError(f"Nonsequential decode steps in {path}")
                 steps.append(dict(token=token, phase=phase, controlled_contended=bool(busy),
                                   monotonic_s=float(row[3]), decode_us=float(row[4])))
+            elif kind == "quality-token" and current is not None and len(row) == 6:
+                token, expected, argmax = int(row[0]), int(row[1]), int(row[3])
+                nll, expected_logit, max_logit = float(row[2]), float(row[4]), float(row[5])
+                if (token != len(quality_tokens) or min(expected, argmax) < 0 or
+                        not all(math.isfinite(v) for v in (nll, expected_logit, max_logit)) or
+                        nll < -1e-8 or expected_logit > max_logit + 1e-6):
+                    raise ValueError(f"Invalid quality token trace in {path}")
+                quality_tokens.append(dict(token=token, expected=expected, nll=nll, argmax=argmax,
+                                           expected_logit=expected_logit, max_logit=max_logit))
             elif kind == "case-detail" and current is not None and len(row) in (2, 4):
                 details = {"end_to_end_us": float(row[0]), "token_fingerprint": row[1]}
                 if len(row) == 4:
@@ -238,8 +247,13 @@ def read_traces(path):
                 numbers = list(map(float, row[1:-1]))
                 if details and len(steps) != int(numbers[2]):
                     raise ValueError(f"Incomplete token latency trace in {path}")
+                if quality_tokens and (len(quality_tokens) != int(numbers[8]) or
+                        not math.isclose(math.fsum(v["nll"] for v in quality_tokens), numbers[9],
+                                         rel_tol=1e-9, abs_tol=1e-9)):
+                    raise ValueError(f"Incomplete or inconsistent quality token trace in {path}")
                 cases.append({**current, **dict(zip(RESULT_FIELDS, numbers)), "text_hex": row[-1],
-                              **({"steps": steps, **details} if details else {})})
+                              **({"steps": steps, **details} if details else {}),
+                              **({"quality_tokens": quality_tokens} if quality_tokens else {})})
                 current = None
             else:
                 raise ValueError(f"Invalid native record in {path}")

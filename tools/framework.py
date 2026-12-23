@@ -32,7 +32,7 @@ def calibration_args(args, result):
            "--threads",args.threads,"--context",args.context,"--profile",args.profile,"--results",result,
            "--variant-memory-mib",args.variant_memory_mib,"--combined-error-budget",args.combined_error_budget,
            "--cpu-recovery-seconds",args.cpu_recovery_seconds]
-    for name in ("cpu_list","wikitext","max_relative_perplexity_increase","peak_memory_mib","quality_windows","quality_tokens","numa_node"):
+    for name in ("cpu_list","wikitext","quality_reference","max_relative_perplexity_increase","peak_memory_mib","quality_windows","quality_tokens","numa_node"):
         value=getattr(args,name)
         if value is not None:
             flags.extend(("--"+name.replace("_","-"),value))
@@ -42,6 +42,8 @@ def calibration_args(args, result):
     return [args.profile,*flags]
 
 def run(args):
+    if args.quality_reference == "stock" and args.max_relative_perplexity_increase is None:
+        args.max_relative_perplexity_increase = 0.0
     calibration=args.results/"calibration"
     deployment=args.results/"deployment-ablation"
     args.results.mkdir(parents=True,exist_ok=True)
@@ -56,7 +58,7 @@ def run(args):
                     m["variant_memory_mib"],m["combined_error_budget"],m["quality_relative_limit"],
                     m["cpu_settings"]["allow_busy"],"transition" in m["profile_settings"]["conditions"],
                     "contended" in m["profile_settings"]["conditions"])
-            if (actual!=expected or m.get("peak_memory_mib")!=args.peak_memory_mib or
+            if (actual!=expected or m.get("quality_reference","bf16")!=args.quality_reference or m.get("peak_memory_mib")!=args.peak_memory_mib or
                 m["cpu_settings"].get("numa_node")!=args.numa_node or
                 any(getattr(args,name) is not None and m["profile_settings"][name]!=getattr(args,name)
                     for name in ("quality_windows","quality_tokens"))):
@@ -80,7 +82,9 @@ def run(args):
             if args.wikitext: flags.extend(("--wikitext",args.wikitext))
             execute("framework_ablation.py",flags)
             result=json.loads((deployment/"summary.json").read_text())
-            package={"model":m["identity"]["model"],"target":m["identity"]["machine"],
+            package={"quality_reference":result.get("quality_reference"),
+                     "recommended_mode":result.get("recommended_mode"),
+                     "model":m["identity"]["model"],"target":m["identity"]["machine"],
                      "baseline_and_calibration":str(calibration/"summary.md"),
                      "compiler_diagnostic":str(args.results/"policy-parity"/"parity.txt"),
                      "deployment_ablation":str(deployment/"summary.md"),
@@ -106,6 +110,7 @@ def parser():
     p.add_argument("--variant-memory-mib",type=int,default=1536)
     p.add_argument("--combined-error-budget",type=float,default=.10)
     p.add_argument("--max-relative-perplexity-increase",type=float)
+    p.add_argument("--quality-reference",choices=("bf16","stock"),default="bf16")
     p.add_argument("--wikitext",type=Path)
     p.add_argument("--peak-memory-mib",type=int)
     p.add_argument("--quality-windows",type=int)

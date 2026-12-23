@@ -222,7 +222,7 @@ double negative_log_likelihood(const float * logits, int size, llama_token expec
 
 void execute(const Request & request, std::vector<llama_token> tokens, llama_context * ctx,
              const llama_vocab * vocab, const std::vector<int> & cpus, int layers,
-             bool detailed, bool quiet_ops, bool four_phases) {
+             bool detailed, bool quiet_ops, bool four_phases, bool quality_trace) {
     auto prefix = request.prefix > 0 ? std::min<int>(request.prefix, tokens.size()) : int(tokens.size());
     const bool teacher = request.task == "trace" || request.task == "score";
     if (request.task == "trace") prefix = std::min({128, prefix, int(tokens.size()) - request.count - 1});
@@ -305,12 +305,24 @@ void execute(const Request & request, std::vector<llama_token> tokens, llama_con
         nm_llm::end_token();
         decode.push_back(us(start_step));
         nm_llm::require_coverage(layers);
+        double token_nll = 0.0;
         if (teacher) {
             if (at == 0) ttft_us += decode.back();
-            nll += negative_log_likelihood(llama_get_logits_ith(ctx, -1), vocab_size, tokens[prefix + at + 1]);
+            token_nll = negative_log_likelihood(llama_get_logits_ith(ctx, -1), vocab_size, tokens[prefix + at + 1]);
+            nll += token_nll;
             ++scored;
         }
         const auto trace_start = Clock::now();
+        // Trace only teacher-forced scoring. Exclude diagnostics from decode and
+        // request accounting; run timing separately without this option.
+        if (teacher && quality_trace) {
+            const auto expected = tokens[prefix + at + 1];
+            const auto * logits = llama_get_logits_ith(ctx, -1);
+            const auto * maximum = std::max_element(logits, logits + vocab_size);
+            const auto argmax = static_cast<int>(maximum - logits);
+            std::printf("quality-token\t%d\t%d\t%.17g\t%d\t%.9g\t%.9g\n",
+                        at, expected, token_nll, argmax, logits[expected], *maximum);
+        }
         if (detailed)
             std::printf("step\t%d\t%d\t%d\t%.9f\t%.9g\n", at, phase, contended,
                         std::chrono::duration<double>(start_step.time_since_epoch()).count(), decode.back());
@@ -338,7 +350,7 @@ void execute(const Request & request, std::vector<llama_token> tokens, llama_con
 }
 
 void process(const std::string & path, llama_context * ctx, const llama_vocab * vocab,
-             const std::vector<int> & cpus, int layers, bool detailed, bool quiet_ops, bool four_phases) {
+             const std::vector<int> & cpus, int layers, bool detailed, bool quiet_ops, bool four_phases, bool quality_trace) {
     std::ifstream requests(path);
     if (!requests) throw std::runtime_error("Cannot open request file");
     for (std::string line; std::getline(requests, line);) {
@@ -358,10 +370,10 @@ void process(const std::string & path, llama_context * ctx, const llama_vocab * 
             for (int win = 0; win < windows; ++win) {
                 request.id = corpus_id + "-" + std::to_string(win);
                 const auto first = tokens.begin() + win * stride;
-                execute(request, {first, first + stride}, ctx, vocab, cpus, layers, detailed, quiet_ops, four_phases);
+                execute(request, {first, first + stride}, ctx, vocab, cpus, layers, detailed, quiet_ops, four_phases, quality_trace);
             }
         } else {
-            execute(request, std::move(tokens), ctx, vocab, cpus, layers, detailed, quiet_ops, four_phases);
+            execute(request, std::move(tokens), ctx, vocab, cpus, layers, detailed, quiet_ops, four_phases, quality_trace);
         }
     }
 }
@@ -527,7 +539,7 @@ int main(int argc, char ** argv) {
         if (!ctx) throw std::runtime_error("Could not allocate the selected model context");
         process(options.at("--requests"), ctx.get(), llama_model_get_vocab(model.get()), cpus, layers.size(),
                 options["--detailed-trace"] == "1", options["--quiet-projections"] == "1",
-                options["--transition-phases"] == "4");
+                options["--transition-phases"] == "4", options["--quality-token-trace"] == "1");
         return 0;
     } catch (const std::exception & error) {
         std::fprintf(stderr, "%s\n", error.what());

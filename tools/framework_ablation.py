@@ -204,16 +204,33 @@ def run(args):
         if quality_file.is_file():
             q=json.loads(quality_file.read_text())
             if q.get("window_fingerprints")!={k:list(v) for k,v in expected.items()}:
-                raise ValueError("Reference BF16 quality evaluated different tokens")
+                raise ValueError("Reference quality evaluated different tokens")
             reference=next((r.get("perplexity") for r in q["rows"] if
                            r["condition"]=="idle" and r["mode"]=="bf16" and r.get("status")=="measured"),None)
+        stock_reference=result["metrics"]["stock"]["perplexity"]
+        quality_reference=source.get("quality_reference","bf16")
         for m,row in result["metrics"].items():
             delta=row["perplexity"]/reference-1 if reference and reference>0 else None
             limit=source.get("quality_relative_limit")
             row["relative_ppl_increase_vs_bf16"]=delta
-            row["quality_bound_met"]=(delta<=limit if limit is not None and delta is not None else None)
+            stock_delta=row["perplexity"]/stock_reference-1
+            row["relative_ppl_increase_vs_stock"]=stock_delta
+            selected_delta=stock_delta if quality_reference=="stock" else delta
+            row["quality_bound_met"]=(selected_delta<=limit if limit is not None and selected_delta is not None else None)
             row["peak_memory_bound_met"]=(row["peak_rss_bytes"]<=args.peak_memory_mib*2**20 if args.peak_memory_mib is not None else None)
         result["bf16_reference_perplexity"]=reference
+        result["stock_reference_perplexity"]=stock_reference
+        result["quality_reference"]=quality_reference
+        # This is a deployment check of the predeclared AOT-pruned configuration,
+        # never a held-out search over arms. An unmet or absent gate recommends stock.
+        quality_eligible = (
+            result["metrics"]["aot-pruned"]["quality_bound_met"] is True and
+            result["metrics"]["aot-pruned"]["resident_variant_memory_ok"] and
+            result["metrics"]["aot-pruned"]["peak_memory_bound_met"] is not False and
+            audits.get("aot-pruned",{}).get("violations")==0)
+        result["aot_pruned_quality_eligible"] = quality_eligible
+        result["recommended_mode"] = ("aot-pruned" if quality_eligible and
+            result["comparisons"]["aot-pruned_vs_stock"]["speedup"] > 1.0 else "stock")
         result["cpu_timing"]="best-effort" if args.cpu_settings["allow_busy"] else "strict"
         atomic_json(args.results/"summary.json",result)
         lines=["# Native framework AOT and weight-residency ablation","",
@@ -224,7 +241,7 @@ def run(args):
             viol=audits[m]["violations"] if m in audits else "n/a"
             lines.append(f"| {m} | {v['decode_tokens_per_s']:.3f} | {v['perplexity']:.4f} | "
                          f"{v['peak_rss_bytes']/2**20:.1f} | {v['resident_variant_bytes']/2**20:.1f} | {viol} |")
-        lines.extend(["",result["caution"],"CPU timing: "+result["cpu_timing"]])
+        lines.extend(["",f"Quality reference: {quality_reference}. Predeclared deployment recommendation: {result['recommended_mode']}.",result["caution"],"CPU timing: "+result["cpu_timing"]])
         (args.results/"summary.md").write_text("\n".join(lines)+"\n")
         print("\n".join(lines))
 

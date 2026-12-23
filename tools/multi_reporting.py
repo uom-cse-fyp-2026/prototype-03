@@ -294,7 +294,7 @@ def analyze_experiment(directory):
              "The safety margin and replay errors are empirical projection measurements.", "",
              ("Eligibility uses paired and trajectory local errors and memory. Model-quality results are presented as "
               "trade-offs because an eligibility threshold was left unspecified." if threshold is None else
-              f"Eligibility also requires WikiText perplexity within {threshold:.1%} of the BF16 reference."), "",
+              f"Eligibility also requires perplexity within {threshold:.1%} of the {manifest.get('quality_reference', 'bf16')} reference; policy selection uses the independent calibration-validation split, not WikiText test."), "",
              "Perplexity, decode throughput, latency and RSS are from the quiet WikiText-2 pass. "
              "Inspector and controller shares use the instrumented WikiText-2 pass and its own decode time.", "",
              "| Condition | Mode | Status | Perplexity | ? BF16 | ? FP32 | Decode tok/s | Mean ms | P95 ms | RSS MiB | Inspector | Controller |",

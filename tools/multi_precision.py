@@ -386,6 +386,7 @@ def initialize(args):
                      "predictors": list(FEATURES), "validation_finalists": args.validation_finalists,
                      "variant_memory_mib": args.variant_memory_mib, "peak_memory_mib": args.peak_memory_mib,
                      "quality_relative_limit": args.max_relative_perplexity_increase,
+                     "quality_reference": args.quality_reference,
                      "corpus_sha256": hashlib.sha256(args.corpus.encode()).hexdigest(),
                      "corpus_source": "WikiText-2 raw test" if args.wikitext is None else "user-provided held-out corpus",
                      "quality_prefix": args.quality_prefix, "split_ids": {key: [r["id"] for r in rows]
@@ -664,7 +665,11 @@ def calibrate(args):
                     "candidate_grid": list(KS), "candidates": search,
                     "selected_k": selected["k"] if selected else None,
                     "selected_feature": selected["feature"] if selected else None,
-                    "selection_reason": reason})
+                    "selection_reason": reason,
+                    "quality_reference": args.quality_reference,
+                    "quality_relative_limit": args.max_relative_perplexity_increase,
+                    "quality_validation_source": "independent calibration-validation prompt split",
+                    "recommended_mode": "stock" if status == "infeasible" else ("multi-scored" if selected else None)})
 
     search_report(None, "pending_native_validation", "Replay completed. Native finalist validation is pending.")
     workloads = {}
@@ -686,12 +691,19 @@ def calibrate(args):
                                  requests, extra=[*options, "--observe-error", 1])
             audits = paired_error_metrics(ops, args.combined_error_budget)
             quality_delta = relative_quality(cases, reference)
-            audit[condition] = {"trajectory": audits, "relative_prompt_perplexity_change": quality_delta}
+            audit[condition] = {"trajectory": audits, "relative_prompt_perplexity_change": quality_delta,
+                                "quality_reference": args.quality_reference,
+                                "reference_perplexity": reference[1] if reference else None,
+                                "audit_perplexity": ppl_measurement(cases)["perplexity"]}
             if (audits["error_budget_violations"] or
                     (quality_delta is not None and quality_delta > args.max_relative_perplexity_increase)):
                 continue
             cases, ops = measure(args, directory, f"candidate-{label}-{condition}-timed", "multi-scored",
                                  requests, extra=options)
+            timed_delta = relative_quality(cases, reference)
+            audit[condition]["timed_relative_prompt_perplexity_change"] = timed_delta
+            if reference is not None and (timed_delta is None or timed_delta > args.max_relative_perplexity_increase):
+                continue
             audit[condition]["timing"] = timing_metrics(args, cases, ops)
         candidate["native_validation"] = audit
         candidate["native_feasible"] = all("timing" in item and memory_ok(args, item["timing"]) for item in audit.values())
@@ -702,7 +714,7 @@ def calibrate(args):
     best = final_rank(ranked)
     if best is None:
         search_report(None, "infeasible", "No tested policy satisfied both replay and native validation constraints.")
-        raise RuntimeError(f"Calibration infeasible under the measured local, memory or configured quality constraints. See {search_path}")
+        raise RuntimeError(f"Calibration infeasible under the measured local, memory or configured quality constraints. No adaptive policy approved; retain stock execution. See {search_path}")
     search_report(best, "feasible", "Lowest clean validation decode time among replay-ranked and native-eligible finalists.")
     feature, k = best["feature"], best["k"]
     points = grids[feature]
@@ -923,13 +935,15 @@ def ppl_measurement(cases):
 def validation_reference(args, directory, condition, requests):
     if args.max_relative_perplexity_increase is None:
         return None
+    name = getattr(args, "quality_reference", "bf16")
+    target = args.deployment if name == "stock" else args.reference
     try:
-        cases, _ = measure(args, directory, f"bf16-{condition}", "stock", requests,
-                           extra=TRACE_OPTIONS, target=args.reference)
+        cases, _ = measure(args, directory, f"quality-reference-{name}-{condition}", "stock", requests,
+                           extra=TRACE_OPTIONS, target=target)
     except RuntimeError as error:
         if "Native run" not in str(error) or "failed" not in str(error):
             raise
-        raise RuntimeError(f"Calibration quality eligibility is undetermined because BF16 reference execution failed: {error}") from error
+        raise RuntimeError(f"Calibration quality eligibility is undetermined because {name} reference execution failed: {error}") from error
     return token_fingerprint(cases), ppl_measurement(cases)["perplexity"]
 
 
@@ -938,7 +952,7 @@ def relative_quality(cases, reference):
         return None
     fingerprint, reference_ppl = reference
     if token_fingerprint(cases) != fingerprint:
-        raise ValueError("Mismatched scored token positions against BF16")
+        raise ValueError("Mismatched scored token positions against quality reference")
     return ppl_measurement(cases)["perplexity"] / reference_ppl - 1
 
 
@@ -1101,11 +1115,11 @@ def quality(args, modes, adaptive_options):
                 del decisions
             for value in group.values():
                 if value["status"] == "measured":
-                    for name in FULL_MODEL_BASELINES:
+                    for name in (*FULL_MODEL_BASELINES, "stock"):
                         reference = group[name].get("perplexity")
                         value[f"delta_ppl_vs_{name}"] = value["perplexity"] - reference if reference else None
                         value[f"relative_ppl_change_vs_{name}"] = value["perplexity"] / reference - 1 if reference else None
-                    value["relative_ppl_change"] = value["relative_ppl_change_vs_bf16"]
+                    value["relative_ppl_change"] = value[f"relative_ppl_change_vs_{args.quality_reference}"]
                 results.append(value)
             comparisons[condition] = {}
             for name, value in times.items():
@@ -1351,7 +1365,9 @@ def parser():
                          help="backfill missing RSS measurements for cached variants using temporary files")
     command.add_argument("--peak-memory-mib", type=int)
     command.add_argument("--max-relative-perplexity-increase", type=float,
-                         help="agreed model-quality ceiling vs BF16, as a fraction")
+                         help="agreed model-quality ceiling vs selected reference, as a fraction")
+    command.add_argument("--quality-reference", choices=("bf16", "stock"), default="bf16",
+                         help="stock opts into a stock-relative gate; defaults to zero allowed PPL regression")
     command.add_argument("--validation-finalists", type=int, default=3)
     command.add_argument("--wikitext", type=Path, help="override with an independent held-out corpus")
     command.add_argument("--quality-windows", type=int)
@@ -1421,6 +1437,8 @@ def main():
     args.cpu_settings["numa_node"] = args.numa_node
     args.cpu_settings["interval"] = args.cpu_sample_interval
     args.cpu_settings["allow_busy"] = args.allow_busy_cpus
+    if args.quality_reference == "stock" and args.max_relative_perplexity_increase is None:
+        args.max_relative_perplexity_increase = 0.0
     limit = args.max_relative_perplexity_increase
     max_threads = min(64, len(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else 64
     if (not 1 <= args.threads <= max_threads or args.context < 256 or
