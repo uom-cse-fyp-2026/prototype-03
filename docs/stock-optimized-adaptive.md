@@ -36,8 +36,9 @@ Build on the Xeon and run the forced W4 diagnostic first:
 ```bash
 source ./env.sh
 bash ./nm llm-build --jobs 4
-cmake --build build/llm --target nm-stock-gemv-test --parallel 4
+cmake --build build/llm --target nm-stock-gemv-test nm-stock-runtime-test --parallel 4
 build/llm/bin/nm-stock-gemv-test
+build/llm/bin/nm-stock-runtime-test
 bash ./nm llm-quality-parity --results results/xeon-stock-gemv-parity --threads 8 --context 512 --include-selective --include-stock-optimized
 ```
 
@@ -71,3 +72,13 @@ seven-sample single-thread kernel-only microbenchmark measured 806.428 µs
 raw row-dot versus 518.835 µs stock repacked GEMV (1.554×). This is a synthetic
 development-machine kernel measurement, not a Xeon end-to-end throughput,
 perplexity, or energy measurement.
+
+The adaptive custom prepare/up/gate GGML graph also matched stock outputs
+exactly for eight projections (four distinct inputs, 3072×1024 matrices,
+four threads), with coverage enforced. This integration test used the actual
+stock GGML and adaptive code, linked against a development-only ABI stub for
+the unrelated MLIR FP32/reference functions (the quantized forced path does
+not call them). The production MLIR runner and trained-model Xeon tests were
+not completed on the cloud because the pinned toolchain download was blocked.
+The production branch contains no stub; the optional test target links the
+normal MLIR runtime when built on the Xeon.
