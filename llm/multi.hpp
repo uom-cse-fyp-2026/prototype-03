@@ -31,6 +31,7 @@ struct Options {
     bool compiled_policy = false;
     bool selective_repack = false;
     bool prune_unused_weights = false;
+    bool stock_optimized = false;
 };
 
 void configure(const Options & options, const std::vector<int> & layers);

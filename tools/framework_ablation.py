@@ -168,6 +168,8 @@ def run(args):
               "--combined-error-budget",source["combined_error_budget"],*TRACE_OPTIONS]
         if old.get("selective_repack"):
             base.extend(("--selective-repack",1))
+        if old.get("stock_optimized"):
+            base.extend(("--stock-optimized",1))
         fit_id=source["split_ids"]["fit"][0]
         warmup=next(r["text"] for r in prompts()["calibration"] if r["id"]==fit_id)
         requests=[request(WARMUP,warmup,"generation-timing",tokens=16),
@@ -229,6 +231,15 @@ def run(args):
             result["metrics"]["aot-pruned"]["peak_memory_bound_met"] is not False and
             audits.get("aot-pruned",{}).get("violations")==0)
         result["aot_pruned_quality_eligible"] = quality_eligible
+        # Predeclared research objective: strict quality improvement and
+        # near-stock speed; does not weaken the production recommendation.
+        if old.get("stock_optimized"):
+            speed_ratio = result["comparisons"]["aot-pruned_vs_stock"]["speedup"]
+            ppl_delta = result["metrics"]["aot-pruned"]["relative_ppl_increase_vs_stock"]
+            result["research_target"] = {"min_stock_throughput_ratio": .90,
+                "relative_ppl_change_vs_stock": ppl_delta, "stock_throughput_ratio": speed_ratio,
+                "met": bool(quality_eligible and ppl_delta < 0 and speed_ratio >= .90)}
+
         result["recommended_mode"] = ("aot-pruned" if quality_eligible and
             result["comparisons"]["aot-pruned_vs_stock"]["speedup"] > 1.0 else "stock")
         result["cpu_timing"]="best-effort" if args.cpu_settings["allow_busy"] else "strict"
@@ -242,6 +253,11 @@ def run(args):
             lines.append(f"| {m} | {v['decode_tokens_per_s']:.3f} | {v['perplexity']:.4f} | "
                          f"{v['peak_rss_bytes']/2**20:.1f} | {v['resident_variant_bytes']/2**20:.1f} | {viol} |")
         lines.extend(["",f"Quality reference: {quality_reference}. Predeclared deployment recommendation: {result['recommended_mode']}.",result["caution"],"CPU timing: "+result["cpu_timing"]])
+        if "research_target" in result:
+            t = result["research_target"]
+            lines.append(f"Research target: lower PPL and ≥90% stock throughput with zero audited local violations: "
+                         f"{'met' if t['met'] else 'not met'} "
+                         f"(PPL change {100*t['relative_ppl_change_vs_stock']:+.2f}%, speed ratio {t['stock_throughput_ratio']:.3f}).")
         (args.results/"summary.md").write_text("\n".join(lines)+"\n")
         print("\n".join(lines))
 

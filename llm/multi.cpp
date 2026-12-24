@@ -26,6 +26,10 @@
 #include <sstream>
 #include <stdexcept>
 
+extern "C" bool nm_q4_repack_supported(const ggml_tensor *);
+extern "C" void nm_q4_repack_gemv(const ggml_tensor *, const void *, float *, int, int);
+extern "C" void nm_q4_repack_raw_row(const ggml_tensor *, int64_t, void *);
+
 namespace nm_llm::multi {
 namespace {
 
@@ -258,6 +262,9 @@ struct Layer {
 #endif
     std::array<const Matrix *, weight_count> weight[2]{};
     Activations x;
+    const ggml_tensor * deployment[2]{};
+    std::array<block_q8_K, max_width / QK_K> clean_q8k{};
+
     std::array<Stats, max_workers> stats[2];
 };
 
@@ -344,7 +351,7 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
     const auto * raw = static_cast<const float *>(dst->src[0]->data);
     if (!layer.deployment_checked) {
         for (int p = 0; p < 2; ++p) {
-            const auto *tensor = dst->src[p + 1];
+            const auto *tensor = state.options.stock_optimized ? layer.deployment[p] : dst->src[p + 1];
             if (state.options.selective_repack) {
                 // The pinned model loader uses CPU_Mapped buffers for ordinary
                 // mmap-backed weights. Both CPU and CPU_Mapped store raw
@@ -354,7 +361,12 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
                     (ggml_backend_buft_is_host(buft) && std::string(ggml_backend_buft_name(buft)) == "CPU_Mapped"));
                 if (!ordinary) invalid("selective repack requires ordinary CPU storage for every adaptive FFN weight");
             }
-            const auto weights = deployment_matrix(*dst->src[p + 1], width, state.options.rows);
+            const auto weights = deployment_matrix(*tensor, width, state.options.rows);
+            if (state.options.stock_optimized) {
+                if (!nm_q4_repack_supported(tensor)) invalid("stock-optimized requires upstream AVX2 Q4_K repacked tensor");
+                std::fprintf(stderr, "NeuroMinds stock GEMV: %s\n", ggml_get_name(tensor));
+                continue;
+            }
             if (!weights.data || reinterpret_cast<std::uintptr_t>(weights.data) % GGML_MEM_ALIGN ||
                 !ggml_validate_row_data(weights.type, weights.data, weights.stride * weights.rows))
                 invalid("misaligned or invalid Q4_K deployment data");
@@ -460,6 +472,8 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
         prep[i] = elapsed(begin) / uses[i];
     }
     for (int p = 0; p < 2; ++p) layer.prepare_us[p] = prep[index(state.layout[layer.choice[p].id])];
+    if (state.options.stock_optimized && (probe || state.options.paired_audit))
+        ggml_get_type_traits_cpu(GGML_TYPE_Q8_K)->from_float(raw, layer.clean_q8k.data(), width);
     layer.prepared = true;
     *static_cast<int32_t *>(dst->data) = 1;
 }
@@ -475,6 +489,13 @@ float floating_dot(const Matrix & weights, ggml_to_float_t unpack, int64_t row, 
     return nm_llm::dot_fp32(x, static_cast<const float *>(data), weights.width);
 }
 
+float repacked_weight_dot(const ggml_tensor * tensor, int64_t row, const float * input, float * scratch) {
+    thread_local std::array<block_q4_K, max_width / QK_K> raw{};
+    nm_q4_repack_raw_row(tensor, row, raw.data());
+    ggml_get_type_traits(GGML_TYPE_Q4_K)->to_float(raw.data(), scratch, tensor->ne[0]);
+    return nm_llm::dot_fp32(input, scratch, tensor->ne[0]);
+}
+
 template<int projection>
 void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
     auto & layer = *static_cast<Layer *>(userdata);
@@ -485,19 +506,22 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
         layer.workers[projection] = workers;
     }
     const auto dispatch = Clock::now();
-    const auto deployment = deployment_matrix(*dst->src[0], state.options.width, state.options.rows);
+    const auto * deployment_tensor = state.options.stock_optimized ? layer.deployment[projection] : dst->src[0];
+    const auto deployment = deployment_matrix(*deployment_tensor, state.options.width, state.options.rows);
     const auto id = layer.choice[projection].id;
     const auto & precision = state.precisions[id];
     const auto layout = state.layout[id];
     const auto & weights = precision.weight == Weight::w4 ? deployment :
         *layer.weight[projection][static_cast<std::size_t>(precision.weight)];
     if (!weights.data) invalid("missing selected weight matrix");
-    const auto * clean = static_cast<const float *>(dst->src[1]->data);
+    const auto * clean = static_cast<const float *>(dst->src[state.options.stock_optimized ? 0 : 1]->data);
     const auto * raw = stressed_input(state.options) ? layer.x.shadow.data() : clean;
     const auto * floating = layer.x.floating(layout, raw);
     auto * output = static_cast<float *>(dst->data);
-    const auto first = weights.rows * worker / workers;
-    const auto last = weights.rows * (worker + 1) / workers;
+    const bool repacked = state.options.stock_optimized && precision.weight == Weight::w4;
+    const int64_t group = repacked ? 8 : 1;
+    const auto first = (weights.rows / group * worker / workers) * group;
+    const auto last = (weights.rows / group * (worker + 1) / workers) * group;
     thread_local std::array<float, max_width> scratch;
     Stats stats;
     const bool integer = integer_kernel(precision);
@@ -508,7 +532,9 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
     const auto start = Clock::now();
     stats.dispatch_start = dispatch;
     stats.kernel_start = start;
-    if (integer) {
+    if (state.options.stock_optimized && precision.weight == Weight::w4) {
+        nm_q4_repack_gemv(deployment_tensor, packed, output, worker, workers);
+    } else if (integer) {
         for (auto row = first; row < last; ++row)
             dot(weights.width, output + row, 0, weights.row(row), 0, packed, 0, 1);
     } else {
@@ -526,18 +552,19 @@ template<int projection>
 void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
     auto & layer = *static_cast<Layer *>(userdata);
     const auto & state = *runtime;
-    const auto deployment = deployment_matrix(*dst->src[0], state.options.width, state.options.rows);
+    const auto * deployment_tensor = state.options.stock_optimized ? layer.deployment[projection] : dst->src[0];
+    const auto deployment = deployment_matrix(*deployment_tensor, state.options.width, state.options.rows);
     const auto id = layer.choice[projection].id;
     const auto & precision = state.precisions[id];
     const auto layout = state.layout[id];
     const auto & weights = precision.weight == Weight::w4 ? deployment :
         *layer.weight[projection][static_cast<std::size_t>(precision.weight)];
     const auto & fp32 = *layer.weight[projection][static_cast<std::size_t>(Weight::fp32)];
-    const auto * clean = static_cast<const float *>(dst->src[1]->data);
+    const auto * clean = static_cast<const float *>(dst->src[state.options.stock_optimized ? 0 : 1]->data);
     const bool probe = state.options.mode == Mode::probe;
     const auto * raw = stressed_input(state.options) ? layer.x.shadow.data() : clean;
     const auto * floating = layer.x.floating(layout, raw);
-    const auto * joint_output = static_cast<const float *>(dst->src[3]->data);
+    const auto * joint_output = static_cast<const float *>(dst->src[state.options.stock_optimized ? 2 : 3]->data);
     auto * output = static_cast<float *>(dst->data);
     const auto first = weights.rows * worker / workers;
     const auto last = weights.rows * (worker + 1) / workers;
@@ -557,7 +584,10 @@ void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
         const double ref = precision.weight == Weight::fp32 && layout == Layout::raw ? joint_output[row] :
             floating_dot(fp32, nullptr, row, raw, scratch.data());
         const double weight = precision.weight == Weight::fp32 ? ref :
-            (layout == Layout::raw ? joint_output[row] : floating_dot(weights, unpack, row, raw, scratch.data(), precision.bits));
+            (layout == Layout::raw ? joint_output[row] :
+             state.options.stock_optimized && precision.weight == Weight::w4 ?
+                repacked_weight_dot(deployment_tensor, row, raw, scratch.data()) :
+                floating_dot(weights, unpack, row, raw, scratch.data(), precision.bits));
         const double activation = layout == Layout::raw ? ref : precision.weight == Weight::fp32 ?
             joint_output[row] : floating_dot(fp32, nullptr, row, floating, scratch.data());
         const double joint = double(joint_output[row]) - ref;
@@ -565,7 +595,10 @@ void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
         stats.weight_error += (weight - ref) * (weight - ref);
         stats.activation_error += (activation - ref) * (activation - ref);
         stats.joint_error += joint * joint;
-        if (!forward_deployment) {
+        if (state.options.stock_optimized && reference_trajectory) {
+            // The stock GEMV below forwards the common clean baseline, so
+            // fitting probes compare identical inputs at subsequent layers.
+        } else if (!forward_deployment) {
             output[row] = joint_output[row];
         } else if (precision.weight == Weight::w4 && raw == clean) {
             output[row] = static_cast<float>(weight);
@@ -573,6 +606,8 @@ void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
             output[row] = floating_dot(deployment, unpack_deployment, row, clean, scratch.data());
         }
     }
+    if (state.options.stock_optimized && reference_trajectory)
+        nm_q4_repack_gemv(deployment_tensor, layer.clean_q8k.data(), output, worker, workers);
 }
 
 }  // namespace
@@ -956,6 +991,22 @@ void append_ffn(ggml_context * ctx, ggml_tensor * input, ggml_tensor * up, ggml_
         invalid(error.what());
     }
     auto * state = runtime->layers[layer].get();
+    if (options.stock_optimized) {
+        state->deployment[0] = up;
+        state->deployment[1] = gate;
+        ggml_tensor * input_args[] = {input};
+        auto * prepared = ggml_custom_4d(ctx, GGML_TYPE_I32, 1, 1, 1, 1, input_args, 1, prepare, 1, state);
+        ggml_tensor * args[] = {input, prepared};
+        up_output = ggml_custom_4d(ctx, GGML_TYPE_F32, up->ne[1], 1, 1, 1, args, 2, project<0>, GGML_N_TASKS_MAX, state);
+        gate_output = ggml_custom_4d(ctx, GGML_TYPE_F32, gate->ne[1], 1, 1, 1, args, 2, project<1>, GGML_N_TASKS_MAX, state);
+        if (options.mode == Mode::probe || options.observe_error) {
+            ggml_tensor * up_eval[] = {input, prepared, up_output};
+            ggml_tensor * gate_eval[] = {input, prepared, gate_output};
+            up_output = ggml_custom_4d(ctx, GGML_TYPE_F32, up->ne[1], 1, 1, 1, up_eval, 3, evaluate<0>, GGML_N_TASKS_MAX, state);
+            gate_output = ggml_custom_4d(ctx, GGML_TYPE_F32, gate->ne[1], 1, 1, 1, gate_eval, 3, evaluate<1>, GGML_N_TASKS_MAX, state);
+        }
+        return;
+    }
     ggml_tensor * input_args[] = {input, up, gate};
     auto * prepared = ggml_custom_4d(ctx, GGML_TYPE_I32, 1, 1, 1, 1, input_args, 3, prepare, 1, state);
     ggml_tensor * up_args[] = {up, input, prepared};

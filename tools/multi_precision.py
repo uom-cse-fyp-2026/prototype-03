@@ -377,7 +377,7 @@ def initialize(args):
     runtime.update(host=os.uname().nodename, kernel=os.uname().release, variant_id=args.variant_id,
                    affinity=args.cpus, weight_backend=args.weight_backend, policy_schema=3,
                    precision_profile="ggml-dot" if args.native_only else "all",
-                   selective_repack=getattr(args,"selective_repack",False), mems_allowed=args.cpu_information["mems_allowed"],
+                   selective_repack=getattr(args,"selective_repack",False), stock_optimized=getattr(args,"stock_optimized",False), mems_allowed=args.cpu_information["mems_allowed"],
                    cpu_topology={str(cpu): args.cpu_information["topology"][cpu] for cpu in args.cpus},
                    git_head=subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip(),
                    workflow_sha256={path.name: sha_file(path) for path in workflow_sources})
@@ -427,6 +427,8 @@ def native_options(args, precision=None):
         options += ["--native-only", 1]
     if getattr(args, "selective_repack", False):
         options += ["--selective-repack", 1]
+    if getattr(args, "stock_optimized", False):
+        options += ["--stock-optimized", 1]
     if precision:
         options += ["--precision", precision]
     return options
@@ -1355,6 +1357,7 @@ def parser():
                          help="GGML variants or a shared AnyPrecision W3–W8 parent")
     command.add_argument("--native-only", action="store_true",
                          help="restrict to five GGML integer dots (W8/W6/W4/W3/W2-A8) plus FP32 fallback")
+    command.add_argument("--stock-optimized", action="store_true", help="Use stock AVX2 repacked Q4_K gate/up GEMV and preserve stock prefill.")
     command.add_argument("--selective-repack", action="store_true",
                          help="experimental: preserve extra buffer repacking outside raw gate/up matrices")
     command.add_argument("--precision", help="candidate to run with the force command")
@@ -1402,6 +1405,8 @@ def parser():
 
 def main():
     args = parser().parse_args()
+    if args.stock_optimized and (args.selective_repack or not args.native_only):
+        raise ValueError("--stock-optimized requires native-only without selective repack")
     if args.selective_repack and not args.native_only:
         raise ValueError("--selective-repack requires --native-only and a fresh results directory")
     if args.native_only and args.weight_backend != "ggml":

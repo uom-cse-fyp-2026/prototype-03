@@ -139,6 +139,62 @@ def install_hook(source):
     if text.count(old) != 1:
         raise RuntimeError("Pinned llama.cpp tensor buffer override contract changed")
     loader.write_text(text.replace(old, replacement, 1), encoding="utf-8")
+    # Keep the stock repack implementation in its upstream translation unit.
+    repack = source / 'ggml/src/ggml-cpu/repack.cpp'
+    with repack.open('a', encoding='utf-8') as out:
+        out.write(r'''
+// NeuroMinds single-token adapter to the exact upstream Xeon Q4_K 8x8
+// repacked GEMV. No additional quantized matrix copy or nested threadpool.
+extern "C" bool nm_q4_repack_supported(const ggml_tensor * t) {
+    return t && t->type == GGML_TYPE_Q4_K && t->buffer && t->extra &&
+           ggml_cpu_has_avx2() && t->ne[1] % 8 == 0 &&
+           ggml_backend_buffer_get_type(t->buffer) == ggml_backend_cpu_repack_buffer_type() &&
+           t->extra == ggml_repack_get_optimal_repack_type(t);
+}
+extern "C" void nm_q4_repack_gemv(const ggml_tensor * t, const void * q8, float * out,
+                                  int worker, int workers) {
+    GGML_ASSERT(nm_q4_repack_supported(t));
+    const int64_t first = (t->ne[1] / 8 * worker / workers) * 8;
+    const int64_t last = (t->ne[1] / 8 * (worker + 1) / workers) * 8;
+    if (last > first) {
+        ggml_gemv_q4_K_8x8_q8_K(t->ne[0], out + first, t->ne[1],
+            static_cast<const char *>(t->data) + first * t->nb[1], q8, 1, last - first);
+    }
+}
+// Recover one original row only for numerical audit. Inverse of
+// make_block_q4_Kx8: no extra resident copy of the base model.
+extern "C" void nm_q4_repack_raw_row(const ggml_tensor * t, int64_t row, void * raw_out) {
+    GGML_ASSERT(nm_q4_repack_supported(t) && row >= 0 && row < t->ne[1]);
+    const int blocks = t->ne[0] / QK_K;
+    const int lane = row % 8;
+    const auto * src = reinterpret_cast<const block_q4_Kx8 *>(
+        static_cast<const char *>(t->data) + (row / 8) * 8 * t->nb[1]);
+    auto * dst = static_cast<block_q4_K *>(raw_out);
+    for (int b = 0; b < blocks; ++b) {
+        auto & v = dst[b];
+        const auto & p = src[b];
+        v.GGML_COMMON_AGGR_U.GGML_COMMON_AGGR_S.d = p.d[lane];
+        v.GGML_COMMON_AGGR_U.GGML_COMMON_AGGR_S.dmin = p.dmin[lane];
+        for (int q = 0; q < QK_K/2; ++q)
+            v.qs[q] = p.qs[(q / 8 * 8 + lane) * 8 + q % 8];
+        for (int g = 0; g < 8; ++g) {
+            const auto * z = p.scales + 12*g;
+            const int r = lane % 4;
+            const int s = lane < 4 ? z[r]&63 : ((z[r]&192)>>2)|(z[8+r]&15);
+            const int m = lane < 4 ? z[4+r]&63 : ((z[4+r]&192)>>2)|(z[8+r]>>4);
+            if (g < 4) {
+                v.scales[g] = s;
+                v.scales[g+4] = m;
+            } else {
+                v.scales[g-4] |= (s&48)<<2;
+                v.scales[g] |= (m&48)<<2;
+                v.scales[g+4] = (s&15)|((m&15)<<4);
+            }
+        }
+    }
+}
+''')
+
 
 
 

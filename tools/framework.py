@@ -36,7 +36,7 @@ def calibration_args(args, result):
         value=getattr(args,name)
         if value is not None:
             flags.extend(("--"+name.replace("_","-"),value))
-    for name in ("selective_repack","allow_busy_cpus","include_contention","include_transition"):
+    for name in ("selective_repack","stock_optimized","allow_busy_cpus","include_contention","include_transition"):
         if getattr(args,name):
             flags.append("--"+name.replace("_","-"))
     return [args.profile,*flags]
@@ -51,10 +51,10 @@ def run(args):
         if (calibration/"summary.md").exists():
             m,_,_=validate_calibration(calibration)
             old=m["identity"]
-            expected=(args.model,args.threads,args.context,args.profile,args.selective_repack,args.variant_memory_mib,
+            expected=(args.model,args.threads,args.context,args.profile,args.selective_repack,args.stock_optimized,args.variant_memory_mib,
                       args.combined_error_budget,args.max_relative_perplexity_increase,args.allow_busy_cpus,
                       args.include_transition,args.include_contention or args.include_transition)
-            actual=(old["model"],old["threads"],old["context"],m["profile"],old.get("selective_repack",False),
+            actual=(old["model"],old["threads"],old["context"],m["profile"],old.get("selective_repack",False),old.get("stock_optimized",False),
                     m["variant_memory_mib"],m["combined_error_budget"],m["quality_relative_limit"],
                     m["cpu_settings"]["allow_busy"],"transition" in m["profile_settings"]["conditions"],
                     "contended" in m["profile_settings"]["conditions"])
@@ -102,6 +102,7 @@ def parser():
     p.add_argument("--jobs",type=int,default=2)
     p.add_argument("--profile",choices=("quick","full"),default="quick")
     p.add_argument("--selective-repack",action="store_true")
+    p.add_argument("--stock-optimized",action="store_true")
     p.add_argument("--include-contention",action="store_true")
     p.add_argument("--include-transition",action="store_true")
     p.add_argument("--allow-busy-cpus",action="store_true")

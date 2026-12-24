@@ -119,6 +119,16 @@ def verify_selective_repack_log(path, layers):
     return len(raw), len(repacked)
 
 
+def verify_stock_optimized_log(path, layers):
+    lines = path.read_text(encoding="utf-8",errors="replace").splitlines()
+    marker = "NeuroMinds stock GEMV: "
+    observed = {line.split(marker,1)[1].strip() for line in lines if marker in line}
+    expected = {f"blk.{layer}.ffn_{p}.weight" for layer in layers for p in ("up","gate")}
+    if observed != expected or any("NeuroMinds raw FFN buffer:" in line for line in lines):
+        raise RuntimeError("Stock-optimized gate/up repack coverage failed")
+    return len(observed)
+
+
 def native(args, directory, label, model_path, mode, requests, *, layers=None, stress="clean", policy=None,
            scored_policy=None, extra=()):
     directory.mkdir(parents=True, exist_ok=True)
@@ -172,6 +182,8 @@ def native(args, directory, label, model_path, mode, requests, *, layers=None, s
                     sha_file(output) == trace_digest)):
                 if "--selective-repack" in extra:
                     verify_selective_repack_log(directory / f"{label}.log", layers)
+                if "--stock-optimized" in extra:
+                    verify_stock_optimized_log(directory / f"{label}.log", layers)
                 return read_traces(output)
         log(f"{args.model} {label} ({len(requests)} requests)")
         with pending.open("w", encoding="utf-8") as stream, (directory / f"{label}.log").open("w") as errors:
@@ -185,6 +197,8 @@ def native(args, directory, label, model_path, mode, requests, *, layers=None, s
             raise RuntimeError(f"Native run {label} failed ({result.returncode})\n" + "\n".join(details[-12:]))
         if "--selective-repack" in extra:
             verify_selective_repack_log(directory / f"{label}.log", layers)
+        if "--stock-optimized" in extra:
+            verify_stock_optimized_log(directory / f"{label}.log", layers)
         parsed = read_traces(pending)
         expected_results = sum(64 if item[1] == "corpus" else int(item[1][7:]) if item[1].startswith("corpus-")
                                else 1 for item in requests)

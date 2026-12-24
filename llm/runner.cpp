@@ -1,3 +1,4 @@
+#include "ggml-cpu.h"
 #include "inspector.hpp"
 #include "multi.hpp"
 #include "weight_variants.hpp"
@@ -468,7 +469,11 @@ int main(int argc, char ** argv) {
         if (selective_repack && (!native_only || !all_layers ||
                 (mode != Mode::multi_forced && mode != Mode::multi_probe && mode != Mode::multi_scored)))
             throw std::runtime_error("--selective-repack requires native-only all-layer multi mode");
-        if (selective_repack) use_extra_bufts = true;
+        const bool stock_optimized = options["--stock-optimized"] == "1";
+        if (stock_optimized && (selective_repack || !native_only || !all_layers || !ggml_cpu_has_avx2() ||
+                (mode != Mode::multi_forced && mode != Mode::multi_probe && mode != Mode::multi_scored)))
+            throw std::runtime_error("--stock-optimized requires x86 AVX2 native-only all-layer multi mode and no selective repack");
+        if (selective_repack || stock_optimized) use_extra_bufts = true;
         const bool prune_unused_weights = options["--prune-unused-weights"] == "1";
         if (prune_unused_weights && (!native_only || mode != Mode::multi_scored ||
                 options["--multi-policy"].empty()))
@@ -500,7 +505,7 @@ int main(int argc, char ** argv) {
                 options["--multi-policy"], options["--multi-policy-key"], options.at("--stress"),
                 std::stoi(options.at("--width")), std::stoi(options.at("--ffn-width")), budget,
                 options.count("--combined-error-budget") ? std::stod(options.at("--combined-error-budget")) : .10,
-                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers, backend == "anyprec", native_only, options["--compiled-policy"] == "1", selective_repack, prune_unused_weights}, layers);
+                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers, backend == "anyprec", native_only, options["--compiled-policy"] == "1", selective_repack, prune_unused_weights, stock_optimized}, layers);
         }
         llama_backend_init();
         auto params = llama_model_default_params();

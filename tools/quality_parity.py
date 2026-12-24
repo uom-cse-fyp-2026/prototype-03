@@ -18,7 +18,7 @@ import sys
 
 from experiment_cpu import cpu_list, initial_allocation, inventory
 from llm_assets import BINARY, DEPS, MODELS, ROOT, atomic_json, locked, prepare, prepare_variants, sha_file
-from llm_experiment import corpus, identity, native, prompts, request, verify_selective_repack_log
+from llm_experiment import corpus, identity, native, prompts, request, verify_selective_repack_log, verify_stock_optimized_log
 from multi_precision import WARMUP, token_fingerprint, verify_coverage
 from repack_ablation import check_repack_log
 
@@ -79,7 +79,8 @@ def summarize(sessions, modes=MODES, focus="wikitext-2"):
         metrics[m] = {"ppl": math.exp(total/count), "nll": total, "scored_tokens_including_repetitions": count}
     comparisons = {}
     for m,b in [("stock-raw","stock-repacked"),("forced-w4-a8","stock-raw"),("forced-w4-a8","stock-repacked")] + (
-            [("forced-w4-a8-selective","forced-w4-a8")] if "forced-w4-a8-selective" in modes else []):
+            [("forced-w4-a8-selective","forced-w4-a8")] if "forced-w4-a8-selective" in modes else []) + (
+            [("forced-w4-a8-stock-optimized","stock-repacked"),("forced-w4-a8-stock-optimized","forced-w4-a8")] if "forced-w4-a8-stock-optimized" in modes else []):
         windows = []
         for trial, name in sorted(keys):
             a,c = groups[m][trial,name],groups[b][trial,name]
@@ -116,13 +117,13 @@ def run(args):
         raise ValueError("Invalid matched experiment settings")
     if args.focus not in {f"wikitext-{i}" for i in range(args.windows)}:
         raise ValueError("Focus must be an evaluated WikiText window")
-    if args.include_selective and not MODELS[args.model].get("all_layers"):
+    if (args.include_selective or getattr(args,"include_stock_optimized",False)) and not MODELS[args.model].get("all_layers"):
         raise ValueError("Selective repack requires an all-layer model")
     if not math.isfinite(args.cpu_recovery_seconds) or args.cpu_recovery_seconds<0:
         raise ValueError("Invalid CPU recovery")
     if not BINARY.is_file():
         raise FileNotFoundError("Rebuild patched runner with bash ./nm llm-build")
-    modes=MODES+(("forced-w4-a8-selective",) if args.include_selective else ())
+    modes=MODES+(("forced-w4-a8-selective",) if args.include_selective else ())+(("forced-w4-a8-stock-optimized",) if getattr(args,"include_stock_optimized",False) else ())
     with locked(DEPS / "llm-run.lock"):
         _,depl,assets=prepare(args.model)
         variants,v=prepare_variants(args.model,assets)
@@ -172,6 +173,8 @@ def run(args):
                                   "--variant-memory-mib",1536,"--precision","w4-a8","--observe-error",1))
                     if mode.endswith("selective"):
                         flags.extend(("--selective-repack",1))
+                    if mode.endswith("stock-optimized"):
+                        flags.extend(("--stock-optimized",1))
                 cases,ops=native(args,directory,label,depl,"stock" if stock else "multi-forced",req,extra=flags)
                 cases,ops=checked_cases(cases,ops,mode,args.windows,args.tokens,args.prefix,args)
                 fingerprint=token_fingerprint(cases)
@@ -183,6 +186,8 @@ def run(args):
                     check_repack_log(log,"repack-on" if mode=="stock-repacked" else "repack-off")
                 elif mode.endswith("selective"):
                     verify_selective_repack_log(log,MODELS[args.model]["projections"])
+                elif mode.endswith("stock-optimized"):
+                    verify_stock_optimized_log(log,MODELS[args.model]["projections"])
                 elif "repack: repack tensor " in log.read_text(encoding="utf-8",errors="replace"):
                     raise ValueError("Unexpected repacking in raw forced arm")
                 focus_ops=[r for r in ops if r["case"]==args.focus]
@@ -221,6 +226,7 @@ def parser():
     p.add_argument("--allow-busy-cpus",action="store_true")
     p.add_argument("--cpu-recovery-seconds",type=float,default=600)
     p.add_argument("--include-selective",action="store_true")
+    p.add_argument("--include-stock-optimized",action="store_true")
     return p
 
 

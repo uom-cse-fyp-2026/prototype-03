@@ -125,3 +125,10 @@ target_link_libraries(llama PRIVATE nm_llm_runtime)
 add_executable(nm-llm runner.cpp)
 target_link_libraries(nm-llm PRIVATE llama nm_llm_runtime)
 set_target_properties(nm-llm PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
+
+# Optional targeted stock GEMV-bridge verification against the pinned GGML CPU backend.
+if(NM_X86_ISA)
+  add_executable(nm-stock-gemv-test EXCLUDE_FROM_ALL ../tests/stock_gemv_test.cpp)
+  target_link_libraries(nm-stock-gemv-test PRIVATE ggml ggml-cpu)
+  set_target_properties(nm-stock-gemv-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
+endif()
