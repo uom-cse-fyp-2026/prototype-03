@@ -32,6 +32,11 @@ MP_DECISION_FIELDS = ("previous_precision", "feature_us", "fallback_reason", "lo
 MP_FEATURE_FIELDS = ("a8_residual", "residual_us", "transition_penalty_us", "exclusive_dispatch_us",
                      "projection_wall_us", "residual_quant_us")
 MP_INSPECTOR_FIELDS = ("estimated_cost_us", "impossible_mask", "invalid_cost_mask", "score_scan_us")
+# Hardware-level companions to kernel_us/residual_quant_us (CPU cycles, and
+# cache misses as a memory-access proxy). kernel_cache_misses is -1 when
+# perf_event_open was unavailable on the machine/VM that produced the trace;
+# treat -1 as "not measured", never as zero cost.
+MP_PERF_FIELDS = ("kernel_cycles", "kernel_cache_misses", "residual_quant_cycles")
 RESULT_FIELDS = ("prefill_us", "ttft_us", "decode_steps", "decode_us", "step_p50_us", "step_p95_us",
                  "peak_rss_bytes", "monitor_us", "scored", "nll")
 
@@ -226,16 +231,22 @@ def read_traces(path):
             elif kind == "mp" and current is not None and len(row) in (
                     len(MP_FIELDS), len(MP_FIELDS + MP_DECISION_FIELDS),
                     len(MP_FIELDS + MP_DECISION_FIELDS + MP_FEATURE_FIELDS),
-                    len(MP_FIELDS + MP_DECISION_FIELDS + MP_FEATURE_FIELDS + MP_INSPECTOR_FIELDS)):
+                    len(MP_FIELDS + MP_DECISION_FIELDS + MP_FEATURE_FIELDS + MP_INSPECTOR_FIELDS),
+                    len(MP_FIELDS + MP_DECISION_FIELDS + MP_FEATURE_FIELDS + MP_INSPECTOR_FIELDS + MP_PERF_FIELDS)):
                 values = [int(value) for value in row[:3]] + [row[3], int(row[4])]
                 values += [float(value) for value in row[5:13]]
                 values += [int(value) for value in row[13:16]] + [float(row[16])]
+                all_fields = MP_FIELDS + MP_DECISION_FIELDS + MP_FEATURE_FIELDS + MP_INSPECTOR_FIELDS
                 if len(row) > len(MP_FIELDS):
                     values += [row[17], float(row[18]), row[19]] + [int(value) for value in row[20:27]]
                     values += [float(value) for value in row[27:33]]
                     if len(row) > 33:
                         values += [float(row[33]), int(row[34]), int(row[35]), float(row[36])]
-                operations.append({**current, **dict(zip(MP_FIELDS + MP_DECISION_FIELDS + MP_FEATURE_FIELDS + MP_INSPECTOR_FIELDS, values))})
+                        # Older traces (pre perf-counter instrumentation) stop here.
+                        if len(row) > 37:
+                            values += [int(row[37]), int(row[38]), int(row[39])]
+                            all_fields = all_fields + MP_PERF_FIELDS
+                operations.append({**current, **dict(zip(all_fields, values))})
             elif kind == "step" and current is not None and len(row) == 5:
                 token, phase, busy = map(int, row[:3])
                 if token != len(steps):

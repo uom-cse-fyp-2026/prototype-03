@@ -73,6 +73,30 @@ raw row-dot versus 518.835 µs stock repacked GEMV (1.554×). This is a syntheti
 development-machine kernel measurement, not a Xeon end-to-end throughput,
 perplexity, or energy measurement.
 
+## CPU-cycle and memory-access instrumentation (code added, not yet run on Xeon)
+
+`llm/perf_counters.hpp` adds two more measurements alongside the existing
+wall-clock (`chrono`) and thread-CPU-time timers, per supervisor feedback that
+asked for CPU-cycle and memory-access timing in addition to wall time:
+
+- `kernel_cycles` — RDTSC cycle count around the same kernel compute region
+  already timed as `kernel_us`.
+- `kernel_cache_misses` — a Linux `perf_event_open` hardware counter around
+  the same region, as a memory-access proxy. Opens lazily per worker thread
+  and fails closed to `-1` ("not measured") if the VM denies perf access
+  (paranoid sysctl, missing `CAP_PERFMON`, etc.) rather than crashing or
+  silently reporting zero.
+- `residual_quant_cycles` — the same cycle counter around the activation
+  quantization/packing step already timed as `residual_quant_us`, so the
+  quantization-vs-computation split (previous section) now has a
+  hardware-level number on both sides, not only wall time.
+
+These three fields are appended to the existing `mp` trace line and parsed by
+`tools/llm_experiment.py` as a new, backward-compatible `MP_PERF_FIELDS` tier;
+older traces without them still parse. **Status: implemented and builds
+locally; not yet exercised on the Xeon VM, and `kernel_cache_misses`
+availability on that VM (perf_event_open permissions) is unverified.**
+
 The adaptive custom prepare/up/gate GGML graph also matched stock outputs
 exactly for eight projections (four distinct inputs, 3072×1024 matrices,
 four threads), with coverage enforced. This integration test used the actual

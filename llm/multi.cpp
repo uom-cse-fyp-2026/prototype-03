@@ -7,6 +7,7 @@
 
 #include "inspector.hpp"
 #include "weight_variants.hpp"
+#include "perf_counters.hpp"
 
 #include "ggml-cpu.h"
 #include "ggml-backend.h"
@@ -227,6 +228,11 @@ struct alignas(64) Stats {
     double dispatch_us = 0, kernel_us = 0;
     double reference = 0, weight_error = 0, activation_error = 0, joint_error = 0;
     Clock::time_point dispatch_start{}, kernel_start{}, kernel_end{};
+    // Hardware-level companions to kernel_us, requested by the supervisor.
+    // -1 means "not measured on this machine" (e.g. perf_event_open denied),
+    // never "zero cost" — reporting code must treat -1 as missing, not 0.
+    std::uint64_t kernel_cycles = 0;
+    long long kernel_cache_misses = -1;
 };
 
 struct DispatchHistory {
@@ -252,6 +258,7 @@ struct Layer {
     int workers[2]{};
     double feature = 0, feature_us = 0, inspect_us = 0, prepare_us[2]{};
     double peak_rms = 0, residual = -1, residual_us = 0, residual_quant_us = 0;
+    std::uint64_t residual_quant_cycles = 0;
     double transition_cost[2]{}, score_scan_us[2]{};
     DispatchHistory dispatch[2]{};
     Decision choice[2]{};
@@ -408,9 +415,12 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
     layer.residual = -1;
     layer.residual_us = 0;
     layer.residual_quant_us = 0;
+    layer.residual_quant_cycles = 0;
     if (measure_residual) {
         const auto residual_start = Clock::now();
+        const auto cycles_start = nm_llm::perf::cycles();
         layer.x.prepare(Layout::q8k, x, width, false);
+        layer.residual_quant_cycles = nm_llm::perf::cycles() - cycles_start;
         layer.residual_quant_us = elapsed(residual_start);
         double squared = 0;
         for (int i = 0; i < width; ++i) {
@@ -532,6 +542,14 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
     const auto start = Clock::now();
     stats.dispatch_start = dispatch;
     stats.kernel_start = start;
+    // Per-worker-thread counter: opened fresh each call rather than cached,
+    // because perf_event_open availability (paranoid level, CAP_PERFMON) is
+    // the kind of thing that can differ between a dev machine and the Xeon
+    // VM, and we want stop_and_read() to fail closed (-1) rather than reuse
+    // a stale fd across threads. The open/close cost is outside kernel_us.
+    thread_local nm_llm::perf::PerfCounters cache_misses(nm_llm::perf::Counter::cache_misses);
+    const auto cycles_start = nm_llm::perf::cycles();
+    cache_misses.reset_and_start();
     if (state.options.stock_optimized && precision.weight == Weight::w4) {
         nm_q4_repack_gemv(deployment_tensor, packed, output, worker, workers);
     } else if (integer) {
@@ -541,6 +559,8 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
         for (auto row = first; row < last; ++row)
             output[row] = floating_dot(weights, unpack, row, floating, scratch.data(), precision.bits);
     }
+    stats.kernel_cache_misses = cache_misses.stop_and_read();
+    stats.kernel_cycles = nm_llm::perf::cycles() - cycles_start;
     for (auto row = first; row < last; ++row)
         if (!std::isfinite(output[row])) invalid("nonfinite projection output");
     stats.kernel_end = Clock::now();
@@ -943,6 +963,13 @@ void report() {
                 const auto & part = layer->stats[p][i];
                 sum.kernel_us = std::max(sum.kernel_us, part.kernel_us);
                 sum.dispatch_us = std::max(sum.dispatch_us, part.dispatch_us);
+                sum.kernel_cycles = std::max(sum.kernel_cycles, part.kernel_cycles);
+                // -1 means "counter unavailable" (perf_event_open denied on
+                // this machine/VM); propagate -1 rather than mixing it with
+                // a real worker's count via max().
+                sum.kernel_cache_misses = (i == 0) ? part.kernel_cache_misses :
+                    (sum.kernel_cache_misses < 0 || part.kernel_cache_misses < 0 ?
+                        -1 : std::max(sum.kernel_cache_misses, part.kernel_cache_misses));
                 sum.reference += part.reference;
                 sum.weight_error += part.weight_error;
                 sum.activation_error += part.activation_error;
@@ -957,7 +984,8 @@ void report() {
             const auto previous = layer->previous_choice[p];
             std::printf("mp\t%d\t%d\t%d\t%s\t%d\t%.17g\t%.17g\t%.17g\t%.17g\t%.9g\t%.9g\t%.9g\t%.9g\t%d\t%zu\t%d\t%.17g"
                         "\t%s\t%.9g\t%s\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%.17g\t%.9g\t%.9g\t%.9g\t%.9g\t%.9g"
-                        "\t%.9g\t%u\t%u\t%.9g\n",
+                        "\t%.9g\t%u\t%u\t%.9g"
+                        "\t%llu\t%lld\t%llu\n",
                         runtime->token, layer->id, p, precisions[choice.id].name.c_str(), layer->hardware, layer->peak_rms,
                         error(sum.weight_error), error(sum.activation_error), error(sum.joint_error),
                         layer->prepare_us[p], layer->inspect_us * .5, sum.dispatch_us, sum.kernel_us,
@@ -969,7 +997,10 @@ void report() {
                         std::chrono::duration<double, std::micro>(first_kernel - first_dispatch).count(),
                         std::chrono::duration<double, std::micro>(last_kernel - first_dispatch).count(),
                         layer->residual_quant_us * .5, choice.cost, choice.impossible, choice.invalid_cost,
-                        (layer->score_scan_us[0] + layer->score_scan_us[1]) * .5);
+                        (layer->score_scan_us[0] + layer->score_scan_us[1]) * .5,
+                        static_cast<unsigned long long>(sum.kernel_cycles),
+                        static_cast<long long>(sum.kernel_cache_misses),
+                        static_cast<unsigned long long>(layer->residual_quant_cycles));
         }
     }
 }
