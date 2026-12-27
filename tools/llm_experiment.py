@@ -56,6 +56,7 @@ def parser():
         sub.add_argument("--model", choices=MODELS, required=True, action=SingleModel)
         sub.add_argument("--threads", type=int, default=min(8, len(os.sched_getaffinity(0))))
         sub.add_argument("--context", type=int, default=2048)
+        sub.add_argument("--stock-optimized", action="store_true")
         if command == "generate":
             sub.add_argument("--prompt", required=True)
             sub.add_argument("--max-new-tokens", type=int, default=64)
@@ -421,9 +422,11 @@ def evaluate_quality(args, directory, reference, deployment, policy):
     for mode in ("bf16", *MODES):
         selected = mode in {"activation", "adaptive"}
         target = reference if mode == "bf16" else deployment
+        stock_optimized_flags = ("--stock-optimized", 1) if (
+            mode == "adaptive" and getattr(args, "stock_optimized", False)) else ()
         cases, _ = native(args, directory, f"quality-{mode}", target,
                           "stock" if mode == "bf16" else mode, req,
-                          policy=policy if selected else None)
+                          policy=policy if selected else None, extra=stock_optimized_flags)
         tokens = sum(case["scored"] for case in cases)
         if tokens != 64 * 32:
             raise ValueError("Incomplete decode perplexity evaluation")
@@ -451,8 +454,11 @@ def timed_runs(args, directory, gguf, policy, evaluation):
                     for row in samples for condition in CONDITIONS]
         rng.shuffle(requests)
         for mode in modes:
+            stock_optimized_flags = ("--stock-optimized", 1) if (
+                mode == "adaptive" and getattr(args, "stock_optimized", False)) else ()
             cases, operations = native(args, directory, f"timing-{session+1}-{mode}", gguf, mode, requests,
-                                       policy=policy if mode in {"activation", "adaptive"} else None)
+                                       policy=policy if mode in {"activation", "adaptive"} else None,
+                                       extra=stock_optimized_flags)
             costs = defaultdict(float)
             previous = {}
             switches = defaultdict(int)
