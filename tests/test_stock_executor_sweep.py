@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"tools"))
 from llm_experiment import verify_stock_optimized_log
-from stock_executor_sweep import MODES, summarize
+from stock_executor_sweep import MODES, summarize, validation_requests, checked_validation, parser
+from multi_precision import PROFILES, prompt_splits, batch, WARMUP
 
 
 class StockSweep(unittest.TestCase):
@@ -23,6 +24,25 @@ class StockSweep(unittest.TestCase):
             log.write_text(layout)
             with self.assertRaises(RuntimeError):
                 verify_stock_optimized_log(log,[0])
+
+    def test_validation_sweep_matches_adaptive_gate(self):
+        args=parser().parse_args(["--results","unused","--validation-prompts"])
+        r, ids, tokens=validation_requests(args)
+        splits=prompt_splits(PROFILES["quick"],args.seed)
+        self.assertEqual(r,batch(splits["validation"],8,"idle",warmup=splits["fit"][0],warmup_tokens=16))
+        self.assertEqual(tokens,8)
+        self.assertEqual(ids,[p["id"] for p in splits["validation"]])
+        cases=[dict(case=WARMUP)]+[dict(case=id,scored=tokens,decode_steps=tokens,
+                                 prefix=i+2,token_fingerprint=f"test-{i}") for i,id in enumerate(ids)]
+        filtered, ops, expected=checked_validation(cases,[],None,ids,tokens)
+        self.assertEqual(len(filtered),4)
+        self.assertEqual(checked_validation(cases,[],expected,ids,tokens),(filtered,ops,expected))
+        with self.assertRaisesRegex(ValueError,"different validation tokens"):
+            checked_validation([*cases[:-1],{**cases[-1],"token_fingerprint":"changed"}],[],expected,ids,tokens)
+        with self.assertRaisesRegex(ValueError,"prompt coverage"):
+            checked_validation(cases[:-1],[],None,ids,tokens)
+        with self.assertRaisesRegex(ValueError,"prompt coverage"):
+            checked_validation(cases,[{"case":ids[0]}],None,ids,tokens)
 
     def test_matched_window_summary(self):
         args=SimpleNamespace(seed=4,variant_memory_mib=1536)

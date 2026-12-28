@@ -19,7 +19,8 @@ from experiment_cpu import initial_allocation, inventory, cpu_list
 from llm_assets import BINARY, DEPS, MODELS, ROOT, atomic_json, locked, prepare, prepare_variants, sha_file
 from llm_experiment import (STOCK_EXECUTOR_ABI, corpus, identity, native, paired_interval, prompts,
                             request, verify_stock_optimized_log)
-from multi_precision import NATIVE_ONLY, WARMUP, timing_metrics
+from multi_precision import (NATIVE_ONLY, WARMUP, PROFILES, batch, prompt_splits,
+                             timing_metrics, token_fingerprint, without_warmup)
 from framework_ablation import checked_windows
 from quality_parity import order_for
 from repack_ablation import check_repack_log
@@ -49,6 +50,28 @@ def summarize(args, sessions):
     return metrics
 
 
+def validation_requests(args):
+    """Match the quick adaptive quality gate exactly; no WikiText sampling."""
+    profile = PROFILES["quick"]
+    splits = prompt_splits(profile, args.seed)
+    rows = splits["validation"]
+    tokens = profile["calibration_tokens"]
+    requests = batch(rows, tokens, "idle", warmup=splits["fit"][0], warmup_tokens=16)
+    return requests, [row["id"] for row in rows], tokens
+
+
+def checked_validation(cases, ops, expected, ids, tokens):
+    cases, ops = without_warmup((cases, ops))
+    fingerprint = token_fingerprint(cases)
+    if (len(cases) != len(ids) or set(fingerprint) != set(ids) or ops or
+            any(r["scored"] != tokens or r["decode_steps"] != tokens or
+                not r["token_fingerprint"] for r in cases)):
+        raise ValueError("Incomplete or inconsistent validation prompt coverage")
+    if expected is not None and fingerprint != expected:
+        raise ValueError("Compared runs evaluated different validation tokens")
+    return cases, ops, fingerprint
+
+
 def run(args):
     if (args.windows < 3 or args.tokens < 4 or args.prefix < 2 or args.prefix + args.tokens > args.context
             or args.repetitions < 2 or not 1 <= args.threads <= min(64, len(os.sched_getaffinity(0)))
@@ -69,7 +92,20 @@ def run(args):
             deployment = original_stock
             variants, variant = prepare_variants(args.model, assets)
             args.sweep_modes = MODES
-        text = corpus(args)
+        if args.validation_prompts:
+            if args.wikitext is not None:
+                raise ValueError("Validation-prompt sweep cannot take a WikiText override")
+            req, validation_ids, tokens = validation_requests(args)
+            windows, prefix = len(validation_ids), None
+            text = json.dumps(req, sort_keys=True, ensure_ascii=False)
+            corpus_source = "Independent quick calibration-validation prompts (diagnostic)"
+        else:
+            text = corpus(args)
+            windows, tokens, prefix = args.windows, args.tokens, args.prefix
+            validation_ids = None
+            corpus_source = "WikiText-2 raw test" if args.wikitext is None else "user-provided corpus"
+            req = [request(WARMUP, prompts()["calibration"][0]["text"], "generation-timing", tokens=16),
+                   request("wikitext", text, f"corpus-{windows}", prefix=prefix, tokens=tokens)]
         if qep and hashlib.sha256(text.encode()).hexdigest()==variant["manifest"]["calibration_sha256"]:
             raise ValueError("QEP fitting corpus cannot be used for evaluation")
         args.variant_memory_mib = 1536
@@ -100,17 +136,15 @@ def run(args):
                         driver_sha256=sha_file(Path(__file__)),
                         native_driver_sha256=sha_file(ROOT/"tools/llm_experiment.py"),
                         cpu_settings=args.cpu_settings, variant_memory_mib=args.variant_memory_mib,
-                        corpus_source="WikiText-2 raw test" if args.wikitext is None else "user-provided corpus",
-                        windows=args.windows, tokens=args.tokens,
-                        prefix=args.prefix, repetitions=args.repetitions, seed=args.seed,
+                        corpus_source=corpus_source, validation_ids=validation_ids,
+                        windows=windows, tokens=tokens,
+                        prefix=prefix, repetitions=args.repetitions, seed=args.seed,
                         orders=[order_for(i, args.seed, args.sweep_modes) for i in range(args.repetitions)])
         if previous is not None and previous != manifest:
             raise ValueError("Sweep identity changed; choose a fresh directory")
         args.policy_key = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
         atomic_json(mp, manifest)
         atomic_json(args.results/"cpu-allocation.json", dict(preflight=preflight, inventory=args.cpu_information))
-        req = [request(WARMUP, prompts()["calibration"][0]["text"], "generation-timing", tokens=16),
-               request("wikitext", text, f"corpus-{args.windows}", prefix=args.prefix, tokens=args.tokens)]
         sessions, expected = [], None
         directory = args.results / "runs"
         for r, order in enumerate(manifest["orders"]):
@@ -127,7 +161,10 @@ def run(args):
                               "--variant-memory-mib", args.variant_memory_mib, "--precision", mode, "--stock-optimized", 1]
                 cases, ops = native(args, directory, label, target, "stock" if is_stock else "multi-forced",
                                     req, extra=flags)
-                cases, _, expected = checked_windows(cases, ops, expected, args.windows, args.tokens, args.prefix, True)
+                if validation_ids is not None:
+                    cases, _, expected = checked_validation(cases, ops, expected, validation_ids, tokens)
+                else:
+                    cases, _, expected = checked_windows(cases, ops, expected, windows, tokens, prefix, True)
                 log = directory / f"{label}.log"
                 if is_stock:
                     check_repack_log(log, "repack-on")
@@ -140,13 +177,15 @@ def run(args):
                    ("Original stock uses untouched Q4; QEP arms use corrected Q4 gate/up prefill. "
                     "qep-stock isolates the offline QEP weight change from adaptation. " if qep
                     else "All arms retain stock Q4 prefill. ") +
-                   "Quiet timings only; local error eligibility is not assessed. "
-                   "The quick corpus is diagnostic, not independent confirmation after tuning.")
+                   "Quiet timings only; local error eligibility is not assessed. " +
+                   ("These exact calibration-validation prompts are for diagnosis and policy selection, "
+                    "not held-out confirmation. " if args.validation_prompts else
+                    "The quick corpus is diagnostic, not independent confirmation after tuning."))
         atomic_json(args.results/"summary.json", dict(metrics=metrics, manifest=manifest,
                                                       token_fingerprints=expected, caution=caution))
         lines = ["# Fixed precision stock executor sweep", "",
-                 f"{args.model}, {args.threads} threads, {args.windows*args.tokens} unique scored tokens, "
-                 f"{args.repetitions} repetitions.", "",
+                 f"{args.model}, {args.threads} threads, {windows*tokens} unique scored tokens, "
+                 f"{args.repetitions} repetitions.", f"Workload: {corpus_source}.", "",
                  "| Decode gate/up precision | PPL ↓ | tok/s ↑ | Stock throughput % | RSS MiB ↓ |",
                  "|---|---:|---:|---:|---:|"]
         for mode, row in metrics.items():
@@ -169,6 +208,8 @@ def parser():
     p.add_argument("--repetitions", type=int, default=2)
     p.add_argument("--seed", type=int, default=4533)
     p.add_argument("--wikitext", type=Path)
+    p.add_argument("--validation-prompts", action="store_true",
+                   help="Use the exact quick adaptive calibration-validation prompts (8 tokens each), not WikiText")
     p.add_argument("--qep-package",type=Path,help="Evaluate original stock plus a verified QEP weight package")
     p.add_argument("--cpu-list")
     p.add_argument("--cpu-recovery-seconds", type=float, default=600)
