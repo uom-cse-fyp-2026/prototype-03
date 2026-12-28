@@ -44,6 +44,32 @@ class QualityGate(unittest.TestCase):
         flags=f.calibration_args(cli,pathlib.Path("out"))
         self.assertEqual(flags[flags.index("--qep-package")+1],pathlib.Path("package"))
 
+    def test_stock_fp32_probe_preserves_independent_reference(self):
+        args=SimpleNamespace(model="qwen3-0.6b",results=pathlib.Path("unused"),
+                             deployment="qep.gguf",weight_backend="ggml",
+                             variants="variants",variant_id="qep-fixture",variant_memory_mib=1536,
+                             native_only=True,stock_optimized=True,
+                             splits={"fit":[{"id":"validation-1","text":"test"}]})
+        cases=[{"case":"validation-1","decode_steps":1}]
+        rows=[{"case":"validation-1","token":0,"layer":layer,"projection":projection,
+               "precision":m.REFERENCE,"weight_error":0.,"activation_error":0.,
+               "joint_error":2e-7} for layer in range(28) for projection in (0,1)]
+        def run(trace):
+            with patch.object(m,"native",return_value=(cases,trace)):
+                return m.probe(args,"correctness",m.REFERENCE,m.REFERENCE,args.splits["fit"],1)
+        # Valid stock F32 SIMD roundoff is preserved, not rounded down to zero.
+        self.assertEqual(run(rows)[1][0]["joint_error"],2e-7)
+        for key,val in (("joint_error",1e-3),("weight_error",1e-8),("activation_error",1e-8)):
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,"stock FP32 reference mismatch"):
+                run([{**rows[0],key:val},*rows[1:]])
+        with self.assertRaisesRegex(ValueError,"invalid numerical observation"):
+            run([{**rows[0],"joint_error":float("nan")},*rows[1:]])
+        # Legacy raw MLIR path still requires exact equality.
+        args.stock_optimized=False
+        with self.assertRaisesRegex(ValueError,"FP32 activation reference disagrees"):
+            run(rows)
+        self.assertEqual(run([{**row,"joint_error":0.} for row in rows])[1][0]["joint_error"],0.)
+
     def test_bf16_backward_compat_and_disabled(self):
         args=SimpleNamespace(max_relative_perplexity_increase=.1, quality_reference="bf16",
                              deployment="stock.gguf", reference="bf16.gguf")

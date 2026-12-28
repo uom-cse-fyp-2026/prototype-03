@@ -50,6 +50,11 @@ MIN_SAMPLES = 16
 REFERENCE = "wfp32-afp32"
 NATIVE_ONLY = (REFERENCE, "w8-a8", "w4-a8", "w3-a8", "w6-a8", "w2-a8")
 ERRORS = ("weight_error", "activation_error", "joint_error")
+# Stock F32 MUL_MAT uses its own SIMD accumulation order, while the audit
+# independently evaluates the original F32 weights with the MLIR dot kernel.
+# Allow only a small relative L2 arithmetic discrepancy (0.01%), not any
+# weight/activation quantization error. The measured joint error is retained.
+STOCK_FP32_ROUNDOFF_LIMIT = 1e-4
 WARMUP = "discarded-warmup"
 MIB = 1024 ** 2
 TRACE_OPTIONS = ("--detailed-trace", 1, "--transition-phases", 4)
@@ -485,8 +490,16 @@ def probe(args, phase, precision, label, rows, tokens, condition="idle", stress=
     for row in operations:
         if row["precision"] != precision or any(not math.isfinite(row[key]) or row[key] < 0 for key in ERRORS):
             raise ValueError(f"{label} returned an invalid numerical observation")
-        if (precision.endswith("-afp32") and
-                (row["activation_error"] != 0 or row["weight_error"] != row["joint_error"])):
+        if precision == REFERENCE and getattr(args, "stock_optimized", False):
+            if (row["activation_error"] != 0 or row["weight_error"] != 0 or
+                    row["joint_error"] > STOCK_FP32_ROUNDOFF_LIMIT):
+                raise ValueError(
+                    f"{label} stock FP32 reference mismatch: layer={row['layer']} "
+                    f"projection={row['projection']} weight={row['weight_error']:.9g} "
+                    f"activation={row['activation_error']:.9g} joint={row['joint_error']:.9g} "
+                    f"(maximum arithmetic discrepancy {STOCK_FP32_ROUNDOFF_LIMIT:.9g})")
+        elif (precision.endswith("-afp32") and
+              (row["activation_error"] != 0 or row["weight_error"] != row["joint_error"])):
             raise ValueError(f"{label} FP32 activation reference disagrees with joint output")
         if precision.startswith("wfp32-") and row["weight_error"] != 0:
             raise ValueError(f"{label} FP32 weight reference disagrees with weight-only output")
