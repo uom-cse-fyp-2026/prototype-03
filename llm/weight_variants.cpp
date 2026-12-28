@@ -115,7 +115,8 @@ Matrix deployment_matrix(const ggml_tensor & tensor, int width, int rows) {
 }
 
 bool WeightRegistry::load(const std::filesystem::path & directory, const std::string & identity, Weight weight,
-                          const std::vector<int> & layers, int width, int rows, std::size_t budget) {
+                          const std::vector<int> & layers, int width, int rows, std::size_t budget,
+                          std::size_t catalog_layers) {
     const auto index = static_cast<std::size_t>(weight);
     if (format_bytes_.at(index)) return true;
     const auto path = asset_path(directory, weight);
@@ -129,7 +130,12 @@ bool WeightRegistry::load(const std::filesystem::path & directory, const std::st
                                ggml_row_size(type, width) * rows;
     if (bytes_ > budget || size > (budget - bytes_) / (layers.size() * 2)) return false;
     Asset input(path);
-    input.verify(identity, weight, layers.size() * 2 * (parent ? 7 : 1));
+    // The forced stock-subset experiment loads only requested matrices from
+    // a verified full-model sidecar; other callers still require exact counts.
+    const auto expected_layers = catalog_layers ? catalog_layers : layers.size();
+    if (expected_layers < layers.size() || expected_layers > max_layers)
+        throw std::runtime_error("Invalid variant catalog depth");
+    input.verify(identity, weight, expected_layers * 2 * (parent ? 7 : 1));
     LayerWeights entries{};
     for (const int layer : layers) {
         for (int p = 0; p < 2; ++p) {

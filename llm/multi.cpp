@@ -666,6 +666,12 @@ void configure(const Options & options, const std::vector<int> & layers) {
     if (options.stock_optimized && (!options.native_only || options.anyprec || options.selective_repack ||
                                     !ggml_cpu_has_avx2()))
         throw std::runtime_error("Stock MUL_MAT requires the native-only AVX2 profile");
+    if (options.stock_catalog_depth && (!options.stock_optimized || options.mode != Mode::forced ||
+            options.all_layers || options.stock_catalog_depth < 1 || options.stock_catalog_depth > max_layers ||
+            std::any_of(layers.begin(), layers.end(), [&](int layer) {
+                return layer < 0 || layer >= options.stock_catalog_depth;
+            })))
+        throw std::runtime_error("Invalid stock forced-subset catalog");
     if (layers.empty() || options.width <= 0 || options.width > max_width || options.width % QK_K ||
         options.rows <= 0 || !std::isfinite(options.error_budget) || options.error_budget < 0 ||
         options.error_budget > 1 || (options.paired_audit && !options.observe_error) ||
@@ -772,7 +778,7 @@ void configure(const Options & options, const std::vector<int> & layers) {
         if (!required && !calibrated) continue;
         try {
             loaded[i] = next->weights.load(options.variant_dir, options.variant_id, weight, layers,
-                                           options.width, options.rows, options.budget);
+                                           options.width, options.rows, options.budget, options.stock_catalog_depth);
         } catch (const std::runtime_error & error) {
             if (required) throw;
             std::fprintf(stderr, "Skipping incompatible %s variant: %s\n", weight_format(weight).name, error.what());
@@ -1028,7 +1034,7 @@ void append_ffn(ggml_context * ctx, ggml_tensor * input, ggml_tensor * up, ggml_
     if (!up || !gate || input->type != GGML_TYPE_F32 || input->ne[0] != options.width || !ggml_is_contiguous(input))
         invalid("expected one contiguous F32 input and both Q4_K projections");
     try {
-        if (options.all_layers && (projection_tensor_name(layer, 0) != ggml_get_name(up) ||
+        if ((options.all_layers || options.stock_optimized) && (projection_tensor_name(layer, 0) != ggml_get_name(up) ||
                                    projection_tensor_name(layer, 1) != ggml_get_name(gate)))
             throw std::runtime_error("unexpected gate/up tensor identity in layer " + std::to_string(layer));
         deployment_matrix(*up, options.width, options.rows);

@@ -44,7 +44,8 @@ Matrix deployment_matrix(const ggml_tensor & tensor, int width, int rows);
 class WeightRegistry {
 public:
     bool load(const std::filesystem::path & directory, const std::string & identity, Weight weight,
-              const std::vector<int> & layers, int width, int rows, std::size_t budget);
+              const std::vector<int> & layers, int width, int rows, std::size_t budget,
+              std::size_t catalog_layers = 0);
     const Matrix & get(int layer, int projection, Weight weight) const;
     std::size_t bytes() const { return bytes_; }
     std::size_t bytes(Weight weight) const { return format_bytes_[static_cast<std::size_t>(weight)]; }

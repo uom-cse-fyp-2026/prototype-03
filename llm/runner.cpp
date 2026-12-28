@@ -522,9 +522,20 @@ int main(int argc, char ** argv) {
                 (mode != Mode::multi_forced && mode != Mode::multi_probe && mode != Mode::multi_scored)))
             throw std::runtime_error("--selective-repack requires native-only all-layer multi mode");
         const bool stock_optimized = options["--stock-optimized"] == "1";
-        if (stock_optimized && (selective_repack || !native_only || !all_layers || !ggml_cpu_has_avx2() ||
+        const bool stock_subset = stock_optimized && !all_layers;
+        if (stock_optimized && (selective_repack || !native_only || !ggml_cpu_has_avx2() ||
                 (mode != Mode::multi_forced && mode != Mode::multi_probe && mode != Mode::multi_scored)))
-            throw std::runtime_error("--stock-optimized requires x86 AVX2 native-only all-layer multi mode and no selective repack");
+            throw std::runtime_error("--stock-optimized requires x86 AVX2 native-only multi mode and no selective repack");
+        // A subset is a fixed layer-sensitivity treatment only. Keep adaptive
+        // and probe coverage requirements unchanged. The original full-model
+        // sidecar identity/count must still be checked when reading a subset.
+        if (stock_subset && (mode != Mode::multi_forced || options.at("--arch") != "qwen3" ||
+                depth < 1 || depth > nm_llm::multi::max_layers || layers.empty() ||
+                !std::is_sorted(layers.begin(), layers.end()) ||
+                std::adjacent_find(layers.begin(), layers.end()) != layers.end() ||
+                layers.front() < 0 || layers.back() >= depth ||
+                layers.size() >= static_cast<std::size_t>(depth)))
+            throw std::runtime_error("Stock optimized subsets require a proper sorted forced Qwen3 layer subset");
         if (selective_repack || stock_optimized) use_extra_bufts = true;
         const bool prune_unused_weights = options["--prune-unused-weights"] == "1";
         if (prune_unused_weights && (!native_only || mode != Mode::multi_scored ||
@@ -557,7 +568,7 @@ int main(int argc, char ** argv) {
                 options["--multi-policy"], options["--multi-policy-key"], options.at("--stress"),
                 std::stoi(options.at("--width")), std::stoi(options.at("--ffn-width")), budget,
                 options.count("--combined-error-budget") ? std::stod(options.at("--combined-error-budget")) : .10,
-                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers, backend == "anyprec", native_only, options["--compiled-policy"] == "1", selective_repack, prune_unused_weights, stock_optimized}, layers);
+                options["--observe-error"] == "1", options["--paired-audit"] == "1", all_layers, backend == "anyprec", native_only, options["--compiled-policy"] == "1", selective_repack, prune_unused_weights, stock_optimized, stock_subset ? depth : 0}, layers);
         }
         llama_backend_init();
         auto params = llama_model_default_params();

@@ -32,6 +32,7 @@ struct Options {
     bool selective_repack = false;
     bool prune_unused_weights = false;
     bool stock_optimized = false;
+    int stock_catalog_depth = 0; // full sidecar identity for a forced subset
 };
 
 void configure(const Options & options, const std::vector<int> & layers);
