@@ -32,6 +32,7 @@ from llm_assets import BINARY, BUILD, DEPS, MODELS, ROOT, WEIGHT_VARIANTS, atomi
 from experiment_cpu import cpu_list, initial_allocation, inventory
 from llm_experiment import STOCK_EXECUTOR_ABI, atomic_tsv, corpus, group_ops, identity, native, paired_interval, prompts, request
 from scored import fit
+from qep_assets import load_qep_package
 
 PROFILES = {
     "quick": {"calibration_prompts": 4, "validation_prompts": 4, "evaluation_prompts": 3, "calibration_tokens": 8,
@@ -320,10 +321,15 @@ def initialize(args):
             memory["additional_payload_bytes"] > args.variant_memory_mib * MIB):
         needed = math.ceil(memory["additional_payload_bytes"] / MIB)
         raise ValueError(f"All-layer benchmarking needs a variant budget of at least {needed} MiB")
-    args.reference, args.deployment, deployment = prepare(args.model)
+    args.reference, args.stock_deployment, deployment = prepare(args.model)
     args.fp32, baseline = prepare_fp32(args.model, args.reference, deployment)
-    args.variants, variants = prepare_variants(args.model, deployment, measure_preparation=args.measure_preparation,
-                                               anyprec=anyprec)
+    qep = getattr(args,"qep_package",None)
+    if qep:
+        args.deployment,args.variants,variants=load_qep_package(qep,args.model,args.stock_deployment,args.reference)
+    else:
+        args.deployment=args.stock_deployment
+        args.variants, variants = prepare_variants(args.model, deployment, measure_preparation=args.measure_preparation,
+                                                   anyprec=anyprec)
     args.variant_id = variants["id"]
     memory["variant_file_bytes"] = sum(item["bytes"] for item in variants["assets"].values())
     memory["packing_peak_staging_payload_bytes"] = (memory["formats"]["wfp32"]["payload_bytes"] +
@@ -335,6 +341,8 @@ def initialize(args):
             raise ValueError(f"Packed variant {filename} is smaller than its calculated tensor payload")
     memory["model_file_bytes"] = {path.name: path.stat().st_size for path in (args.reference, args.fp32, args.deployment)}
     memory["baseline_validation"] = baseline
+    if qep:
+        memory["model_file_bytes"]["original-stock-control.gguf"] = args.stock_deployment.stat().st_size
     memory["model_related_file_bytes"] = (sum(memory["model_file_bytes"].values()) + memory["variant_file_bytes"])
     memory["checkpoint_shard_bytes"] = deployment.get("checkpoint_shard_bytes")
     if memory["checkpoint_shard_bytes"] is not None:
@@ -374,19 +382,24 @@ def initialize(args):
     if args.allow_busy_cpus:
         log(f"Best-effort CPU timing on CPUs {', '.join(map(str, args.cpus))}. External load will be recorded.")
     args.corpus = corpus(args)
-    runtime = identity(args, {"deployment": deployment["assets"]["deployment-q4.gguf"]["sha256"],
+    if qep and hashlib.sha256(args.corpus.encode()).hexdigest()==variants["manifest"]["calibration_sha256"]:
+        raise ValueError("QEP fitting corpus cannot be used for held-out evaluation")
+    runtime = identity(args, {"deployment": sha_file(args.deployment) if qep else deployment["assets"]["deployment-q4.gguf"]["sha256"],
+                              "original_stock": sha_file(args.stock_deployment) if qep else None,
                               "reference": deployment["assets"]["reference-bf16.gguf"]["sha256"],
                               "full_model_fp32": baseline["sha256"],
                               "variants": {name: info["sha256"] for name, info in variants["assets"].items()}})
     workflow_sources = [Path(__file__), *(ROOT / "tools" / name for name in
                          ("llm_assets.py", "anyprec_export.py", "llm_experiment.py", "scored.py", "experiment_cpu.py", "multi_reporting.py",
-                          "cpu_preflight.py")),
+                          "cpu_preflight.py", "qep_assets.py")),
                         *(path for path in (ROOT / "llm").iterdir() if path.is_file())]
     runtime.update(host=os.uname().nodename, kernel=os.uname().release, variant_id=args.variant_id,
                    affinity=args.cpus, weight_backend=args.weight_backend, policy_schema=3,
                    precision_profile="ggml-dot" if args.native_only else "all",
                    selective_repack=getattr(args,"selective_repack",False), stock_optimized=getattr(args,"stock_optimized",False),
-                   stock_executor=STOCK_EXECUTOR_ABI if getattr(args,"stock_optimized",False) else None, mems_allowed=args.cpu_information["mems_allowed"],
+                   stock_executor=STOCK_EXECUTOR_ABI if getattr(args,"stock_optimized",False) else None,
+                   qep_package=str(Path(qep).resolve()) if qep else None,
+                   qep_package_sha256=variants.get("package_sha256") if qep else None, mems_allowed=args.cpu_information["mems_allowed"],
                    cpu_topology={str(cpu): args.cpu_information["topology"][cpu] for cpu in args.cpus},
                    git_head=subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip(),
                    workflow_sha256={path.name: sha_file(path) for path in workflow_sources})
@@ -919,7 +932,8 @@ def eligibility(args, timing, paired, trajectory, quality_delta):
 
 def measure(args, directory, label, mode, requests, *, extra=(), target=None, progress=None, stress="clean"):
     run = progress.run if progress else native
-    cases, operations = without_warmup(run(args, directory, label, target or args.deployment, mode, requests,
+    default_target=getattr(args,"stock_deployment",args.deployment) if mode=="stock" else args.deployment
+    cases, operations = without_warmup(run(args, directory, label, target or default_target, mode, requests,
                                            extra=extra, stress=stress))
     verify_coverage(args, label, cases, operations, stock=mode == "stock")
     if any(case["scored"] != case["decode_steps"] for case in cases):
@@ -948,7 +962,7 @@ def validation_reference(args, directory, condition, requests):
     if args.max_relative_perplexity_increase is None:
         return None
     name = getattr(args, "quality_reference", "bf16")
-    target = args.deployment if name == "stock" else args.reference
+    target = getattr(args,"stock_deployment",args.deployment) if name == "stock" else args.reference
     try:
         cases, _ = measure(args, directory, f"quality-reference-{name}-{condition}", "stock", requests,
                            extra=TRACE_OPTIONS, target=target)
@@ -1091,7 +1105,8 @@ def quality(args, modes, adaptive_options):
             group, times = {}, {}
             for name in names:
                 label = f"{condition}-{name}"
-                target = {"bf16": args.reference, "fp32": args.fp32}.get(name, args.deployment)
+                target = {"bf16": args.reference, "fp32": args.fp32,
+                          "stock":getattr(args,"stock_deployment",args.deployment)}.get(name, args.deployment)
                 options = mode_options(args, name, adaptive_options)
                 identity = {"condition": condition, "mode": name, "trace": f"quality/{label}.tsv"}
                 try:
@@ -1367,6 +1382,7 @@ def parser():
                          help="GGML variants or a shared AnyPrecision W3–W8 parent")
     command.add_argument("--native-only", action="store_true",
                          help="restrict to five GGML integer dots (W8/W6/W4/W3/W2-A8) plus FP32 fallback")
+    command.add_argument("--qep-package",type=Path,help="Use a frozen QEP gate/up package and original stock control")
     command.add_argument("--stock-optimized", action="store_true", help="Use full stock CPU MUL_MAT dispatch for all six native gate/up precisions and preserve stock prefill.")
     command.add_argument("--selective-repack", action="store_true",
                          help="experimental: preserve extra buffer repacking outside raw gate/up matrices")
@@ -1417,6 +1433,8 @@ def main():
     args = parser().parse_args()
     if args.stock_optimized and (args.selective_repack or not args.native_only):
         raise ValueError("--stock-optimized requires native-only without selective repack")
+    if args.qep_package and (not args.stock_optimized or not args.native_only or args.quality_reference!="stock"):
+        raise ValueError("QEP requires --stock-optimized --native-only --quality-reference stock")
     if args.selective_repack and not args.native_only:
         raise ValueError("--selective-repack requires --native-only and a fresh results directory")
     if args.native_only and args.weight_backend != "ggml":

@@ -62,6 +62,7 @@ private:
 };
 
 void pack_variants(const std::filesystem::path & source, const std::filesystem::path & directory,
-                   const std::string & identity, const std::vector<int> & layers, int width, int rows);
+                   const std::string & identity, const std::vector<int> & layers, int width, int rows,
+                   bool include_w4 = false);
 
 }  // namespace nm_llm::multi

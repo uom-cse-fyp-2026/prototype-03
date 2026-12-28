@@ -170,7 +170,7 @@ const Matrix & WeightRegistry::get(int layer, int projection, Weight weight) con
 }
 
 void pack_variants(const std::filesystem::path & source, const std::filesystem::path & directory,
-                   const std::string & identity, const std::vector<int> & layers, int width, int rows) {
+                   const std::string & identity, const std::vector<int> & layers, int width, int rows, bool include_w4) {
     if (identity.empty() || layers.empty() || width <= 0 || width > max_width ||
         width % 256 || rows <= 0 ||
         static_cast<std::size_t>(rows) > std::numeric_limits<std::size_t>::max() / width / sizeof(float)) {
@@ -187,7 +187,7 @@ void pack_variants(const std::filesystem::path & source, const std::filesystem::
     // Each output contains only the chosen gate/up projections, using the pinned GGML row quantizers.
     for (std::size_t i = 0; i < formats.size(); ++i) {
         const auto weight = static_cast<Weight>(i);
-        if (weight == Weight::w4 || weight == Weight::parent) continue;
+        if ((!include_w4 && weight == Weight::w4) || weight == Weight::parent) continue;
         const auto & format = formats[i];
         const auto stride = ggml_row_size(format.type, width);
         const auto count = layers.size() * 2;

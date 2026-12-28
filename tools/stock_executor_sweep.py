@@ -23,6 +23,7 @@ from multi_precision import NATIVE_ONLY, WARMUP, timing_metrics
 from framework_ablation import checked_windows
 from quality_parity import order_for
 from repack_ablation import check_repack_log
+from qep_assets import load_qep_package
 
 MODES = ("stock", *NATIVE_ONLY)
 
@@ -37,9 +38,9 @@ def summarize(args, sessions):
                 raise ValueError("Duplicate paired window")
             times[mode][key] = case["decode_us"]
         grouped[mode].extend(cases)
-    metrics = {mode: timing_metrics(args, grouped[mode], []) for mode in MODES}
+    metrics = {mode: timing_metrics(args, grouped[mode], []) for mode in getattr(args,"sweep_modes",MODES)}
     reference = metrics["stock"]
-    for mode in MODES:
+    for mode in metrics:
         row = metrics[mode]
         row["relative_ppl_change"] = row["perplexity"] / reference["perplexity"] - 1
         ratio, ci = paired_interval(times[mode], times["stock"], args.seed)
@@ -58,9 +59,19 @@ def run(args):
     if not BINARY.is_file():
         raise FileNotFoundError("Run bash ./nm llm-build before the sweep")
     with locked(DEPS / "llm-run.lock"):
-        _, deployment, assets = prepare(args.model)
-        variants, variant = prepare_variants(args.model, assets)
+        reference, original_stock, assets = prepare(args.model)
+        qep = None
+        if args.qep_package:
+            deployment, variants, variant = load_qep_package(args.qep_package,args.model,original_stock,reference)
+            qep = variant["package_sha256"]
+            args.sweep_modes = ("stock","qep-stock",*NATIVE_ONLY)
+        else:
+            deployment = original_stock
+            variants, variant = prepare_variants(args.model, assets)
+            args.sweep_modes = MODES
         text = corpus(args)
+        if qep and hashlib.sha256(text.encode()).hexdigest()==variant["manifest"]["calibration_sha256"]:
+            raise ValueError("QEP fitting corpus cannot be used for evaluation")
         args.variant_memory_mib = 1536
         args.cpu_information = inventory()
         args.cpu_settings = dict(samples=4, wait_seconds=120, max_idle_busy=.20, max_external=.10,
@@ -82,7 +93,8 @@ def run(args):
         ident["affinity"] = args.cpus
         ident["host"] = os.uname().nodename
         manifest = dict(schema=1, stock_executor=STOCK_EXECUTOR_ABI, identity=ident,
-                        model_sha256=sha_file(deployment), variant_id=variant["id"],
+                        model_sha256=sha_file(deployment), original_stock_sha256=sha_file(original_stock),
+                        qep_package_sha256=qep, variant_id=variant["id"],
                         variant_hashes={n: sha_file(variants/n) for n in variant["assets"]},
                         dataset_sha256=hashlib.sha256(text.encode()).hexdigest(),
                         driver_sha256=sha_file(Path(__file__)),
@@ -91,7 +103,7 @@ def run(args):
                         corpus_source="WikiText-2 raw test" if args.wikitext is None else "user-provided corpus",
                         windows=args.windows, tokens=args.tokens,
                         prefix=args.prefix, repetitions=args.repetitions, seed=args.seed,
-                        orders=[order_for(i, args.seed, MODES) for i in range(args.repetitions)])
+                        orders=[order_for(i, args.seed, args.sweep_modes) for i in range(args.repetitions)])
         if previous is not None and previous != manifest:
             raise ValueError("Sweep identity changed; choose a fresh directory")
         args.policy_key = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
@@ -105,24 +117,29 @@ def run(args):
             for mode in order:
                 label = f"{r:02d}-{mode}"
                 flags = ["--detailed-trace", 1, "--quiet-projections", 1]
-                if mode == "stock":
+                is_stock=mode in ("stock","qep-stock")
+                target=original_stock if mode=="stock" else deployment
+                if is_stock:
                     flags += ["--stock-repack", 1]
                 else:
                     flags += ["--native-only", 1, "--weight-backend", "ggml", "--variant-dir", variants,
                               "--variant-id", variant["id"], "--ffn-width", MODELS[args.model]["intermediate"],
                               "--variant-memory-mib", args.variant_memory_mib, "--precision", mode, "--stock-optimized", 1]
-                cases, ops = native(args, directory, label, deployment, "stock" if mode == "stock" else "multi-forced",
+                cases, ops = native(args, directory, label, target, "stock" if is_stock else "multi-forced",
                                     req, extra=flags)
                 cases, _, expected = checked_windows(cases, ops, expected, args.windows, args.tokens, args.prefix, True)
                 log = directory / f"{label}.log"
-                if mode == "stock":
+                if is_stock:
                     check_repack_log(log, "repack-on")
                 else:
                     verify_stock_optimized_log(log, MODELS[args.model]["projections"], mode)
                 sessions.append(dict(mode=mode, trial=r, cases=cases))
         metrics = summarize(args, sessions)
         caution = ("Fixed gate/up decode treatments, not adaptive policy performance or full-model "
-                   "W2/W3/W4/W6/W8/FP32 quantization. All arms retain stock Q4 prefill. "
+                   "W2/W3/W4/W6/W8/FP32 quantization. " +
+                   ("Original stock uses untouched Q4; QEP arms use corrected Q4 gate/up prefill. "
+                    "qep-stock isolates the offline QEP weight change from adaptation. " if qep
+                    else "All arms retain stock Q4 prefill. ") +
                    "Quiet timings only; local error eligibility is not assessed. "
                    "The quick corpus is diagnostic, not independent confirmation after tuning.")
         atomic_json(args.results/"summary.json", dict(metrics=metrics, manifest=manifest,
@@ -152,6 +169,7 @@ def parser():
     p.add_argument("--repetitions", type=int, default=2)
     p.add_argument("--seed", type=int, default=4533)
     p.add_argument("--wikitext", type=Path)
+    p.add_argument("--qep-package",type=Path,help="Evaluate original stock plus a verified QEP weight package")
     p.add_argument("--cpu-list")
     p.add_argument("--cpu-recovery-seconds", type=float, default=600)
     return p

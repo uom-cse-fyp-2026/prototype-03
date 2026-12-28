@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from llm_assets import ROOT, MODELS
+from llm_assets import ROOT, MODELS, sha_file
 from framework_ablation import validate_calibration
 
 def execute(script, arguments):
@@ -32,8 +32,8 @@ def calibration_args(args, result):
            "--threads",args.threads,"--context",args.context,"--profile",args.profile,"--results",result,
            "--variant-memory-mib",args.variant_memory_mib,"--combined-error-budget",args.combined_error_budget,
            "--cpu-recovery-seconds",args.cpu_recovery_seconds]
-    for name in ("cpu_list","wikitext","quality_reference","max_relative_perplexity_increase","peak_memory_mib","quality_windows","quality_tokens","numa_node"):
-        value=getattr(args,name)
+    for name in ("cpu_list","wikitext","quality_reference","max_relative_perplexity_increase","peak_memory_mib","quality_windows","quality_tokens","numa_node","qep_package"):
+        value=getattr(args,name,None)
         if value is not None:
             flags.extend(("--"+name.replace("_","-"),value))
     for name in ("selective_repack","stock_optimized","allow_busy_cpus","include_contention","include_transition"):
@@ -44,6 +44,8 @@ def calibration_args(args, result):
 def run(args):
     if args.quality_reference == "stock" and args.max_relative_perplexity_increase is None:
         args.max_relative_perplexity_increase = 0.0
+    if args.qep_package and (not args.stock_optimized or args.quality_reference!="stock"):
+        raise ValueError("QEP needs --stock-optimized --quality-reference stock")
     calibration=args.results/"calibration"
     deployment=args.results/"deployment-ablation"
     args.results.mkdir(parents=True,exist_ok=True)
@@ -63,6 +65,10 @@ def run(args):
                 any(getattr(args,name) is not None and m["profile_settings"][name]!=getattr(args,name)
                     for name in ("quality_windows","quality_tokens"))):
                 raise ValueError("Existing calibration has different settings; choose a new result directory")
+            expected_qep=str(args.qep_package.resolve()) if args.qep_package else None
+            if (old.get("qep_package")!=expected_qep or expected_qep and
+                old.get("qep_package_sha256")!=sha_file(args.qep_package/"qep-package.json")):
+                raise ValueError("Existing calibration has different QEP package; choose a new result directory")
             if args.cpu_list is not None:
                 from experiment_cpu import cpu_list
                 if old["affinity"]!=cpu_list(args.cpu_list):
@@ -73,6 +79,9 @@ def run(args):
             execute("multi_precision.py",calibration_args(args,calibration))
     if args.stage in ("all","compile","evaluate"):
         m,_,policy=validate_calibration(calibration)
+        if args.qep_package and (m["identity"].get("qep_package")!=str(args.qep_package.resolve()) or
+                m["identity"].get("qep_package_sha256")!=sha_file(args.qep_package/"qep-package.json")):
+            raise ValueError("Requested QEP package differs from frozen calibration")
         if args.stage in ("all","compile"):
             execute("aot_policy_diagnostic.py",[policy,"--results",args.results/"policy-parity","--mlir"])
             execute("llm_assets.py",build_args(args,policy.resolve()))
@@ -103,6 +112,7 @@ def parser():
     p.add_argument("--profile",choices=("quick","full"),default="quick")
     p.add_argument("--selective-repack",action="store_true")
     p.add_argument("--stock-optimized",action="store_true")
+    p.add_argument("--qep-package",type=Path)
     p.add_argument("--include-contention",action="store_true")
     p.add_argument("--include-transition",action="store_true")
     p.add_argument("--allow-busy-cpus",action="store_true")

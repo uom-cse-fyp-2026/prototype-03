@@ -283,6 +283,9 @@ def analyze_experiment(directory):
     backend = manifest["identity"].get("weight_backend", "ggml")
     lines = [f"# {manifest['identity']['model']} adaptive FFN experiment", "",
              f"The **{backend}** weight backend provided {len(experiment['configuration'])} static configurations.", ""]
+    if manifest["identity"].get("qep_package"):
+        lines.extend(("QEP treatment: stock is the untouched original deployment; forced and adaptive "
+                      "gate/up paths use the frozen corrected QEP package (original FP32 fallback).", ""))
     if allow_busy:
         lines.extend((f"**Best-effort CPU timing.** {timing_note} CPU logs flagged resource activity or "
                       f"missing telemetry in {flagged} accepted attempts.", ""))
@@ -341,9 +344,14 @@ def analyze_experiment(directory):
                   "", "The FP32 projection reference widens original checkpoint values and runs inside the deployment "
                   "model. The BF16 WikiText reference runs the original model throughout.", ""))
     (directory / "summary.md").write_text("\n".join(lines), encoding="utf-8")
-    render_plots(directory, manifest, search, adaptive, rows, cpu_records)
-    render_dataset_plots(directory, dataset_rows, dataset_adaptation["conditions"], quality["windows"],
-                         quality["scored_tokens_per_window"])
+    try:
+        import matplotlib  # noqa: F401
+    except ImportError:
+        print("Tables are ready. Optional plots skipped (matplotlib not installed).")
+    else:
+        render_plots(directory, manifest, search, adaptive, rows, cpu_records)
+        render_dataset_plots(directory, dataset_rows, dataset_adaptation["conditions"], quality["windows"],
+                             quality["scored_tokens_per_window"])
 
 
 def render_plots(directory, manifest, search, adaptive, rows, cpu_records):

@@ -26,6 +26,24 @@ class QualityGate(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Mismatched"):
             m.relative_quality(self.cases(fingerprint="different"),reference)
 
+    def test_qep_stock_control_is_untouched(self):
+        args=SimpleNamespace(max_relative_perplexity_increase=0.,quality_reference="stock",
+                             deployment="qep.gguf",stock_deployment="original.gguf",reference="bf16.gguf")
+        with patch.object(m,"measure",return_value=(self.cases(),[])) as measure:
+            m.validation_reference(args,"dir","idle",[])
+            self.assertEqual(measure.call_args.kwargs["target"],"original.gguf")
+        # Explicitly exercise default targets for timing and audit comparisons.
+        case={**self.cases()[0],"decode_steps":2}
+        with patch.object(m,"native",return_value=([case],[])) as native,              patch.object(m,"verify_coverage"),patch.object(m,"check_phase_durations"):
+            m.measure(args,"dir","control","stock",[])
+            self.assertEqual(native.call_args.args[3],"original.gguf")
+            m.measure(args,"dir","adaptive","multi-scored",[])
+            self.assertEqual(native.call_args.args[3],"qep.gguf")
+        cli=f.parser().parse_args(["--results","out","--stock-optimized","--quality-reference","stock",
+                                  "--qep-package","package"])
+        flags=f.calibration_args(cli,pathlib.Path("out"))
+        self.assertEqual(flags[flags.index("--qep-package")+1],pathlib.Path("package"))
+
     def test_bf16_backward_compat_and_disabled(self):
         args=SimpleNamespace(max_relative_perplexity_increase=.1, quality_reference="bf16",
                              deployment="stock.gguf", reference="bf16.gguf")

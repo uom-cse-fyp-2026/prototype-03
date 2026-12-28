@@ -19,6 +19,7 @@ import sys
 from experiment_cpu import initial_allocation, inventory
 from llm_assets import BINARY, BUILD, DEPS, MODELS, ROOT, atomic_json, locked, prepare, prepare_variants, sha_file
 from llm_experiment import STOCK_EXECUTOR_ABI, corpus, identity, native, paired_interval, prompts, request
+from qep_assets import load_qep_package
 from multi_precision import (TRACE_OPTIONS, WARMUP, policy_text, experiment_key, verify_coverage,
                              without_warmup, token_fingerprint, timing_metrics, ppl_measurement)
 
@@ -129,8 +130,15 @@ def run(args):
     windows,tokens=source["profile_settings"]["quality_windows"],source["profile_settings"]["quality_tokens"]
     prefix=source["quality_prefix"]
     with locked(DEPS/"llm-run.lock"):
-        _,deployment,assets=prepare(args.model)
-        variants,v=prepare_variants(args.model,assets)
+        reference,original_stock,assets=prepare(args.model)
+        if old.get("qep_package"):
+            deployment,variants,v=load_qep_package(old["qep_package"],args.model,original_stock,reference)
+            if (v["package_sha256"]!=old.get("qep_package_sha256") or
+                    sha_file(original_stock)!=old["assets"]["original_stock"]):
+                raise ValueError("QEP experimental assets differ from calibration")
+        else:
+            deployment=original_stock
+            variants,v=prepare_variants(args.model,assets)
         if (sha_file(deployment)!=old["assets"]["deployment"] or v["id"]!=old["variant_id"] or
                 {name:sha_file(variants/name) for name in v["assets"]}!=old["assets"]["variants"]):
             raise ValueError("Model or variant asset identity differs from calibration")
@@ -183,7 +191,8 @@ def run(args):
             for m in order:
                 label=f"{trial:02d}-{m}"
                 opts=list(TRACE_OPTIONS) if m=="stock" else base+[x for pair in mode_flags(m) for x in pair]
-                cs,ops=native(args,directory,label,deployment,"stock" if m=="stock" else "multi-scored",
+                cs,ops=native(args,directory,label,original_stock if m=="stock" else deployment,
+                              "stock" if m=="stock" else "multi-scored",
                               requests,extra=[*opts,"--quiet-projections",1])
                 cs,ops,expected=checked_windows(cs,ops,expected,windows,tokens,prefix,True)
                 check_treatment(directory/f"{label}.log",m,plan["prunable_weight_families"])
@@ -226,6 +235,9 @@ def run(args):
         result["bf16_reference_perplexity"]=reference
         result["stock_reference_perplexity"]=stock_reference
         result["quality_reference"]=quality_reference
+        if old.get("qep_package"):
+            result["qep_package_sha256"]=old["qep_package_sha256"]
+            result["stock_control"]="original, uncorrected stock Q4; adaptive arms use QEP weights"
         # This is a deployment check of the predeclared AOT-pruned configuration,
         # never a held-out search over arms. An unmet or absent gate recommends stock.
         quality_eligible = (
@@ -255,6 +267,8 @@ def run(args):
             viol=audits[m]["violations"] if m in audits else "n/a"
             lines.append(f"| {m} | {v['decode_tokens_per_s']:.3f} | {v['perplexity']:.4f} | "
                          f"{v['peak_rss_bytes']/2**20:.1f} | {v['resident_variant_bytes']/2**20:.1f} | {viol} |")
+        if old.get("qep_package"):
+            lines.extend(["",result["stock_control"]])
         lines.extend(["",f"Quality reference: {quality_reference}. Predeclared deployment recommendation: {result['recommended_mode']}.",result["caution"],"CPU timing: "+result["cpu_timing"]])
         if "research_target" in result:
             t = result["research_target"]

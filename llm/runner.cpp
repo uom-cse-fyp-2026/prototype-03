@@ -68,6 +68,54 @@ struct Request {
     std::string text;
 };
 
+// Offline activation collection only. The stock evaluation callback observes
+// exact gate/up inputs AFTER the FFN RMSNorm. No runtime instrumentation is
+// enabled in any performance experiment.
+struct QepCapture {
+    std::ofstream stream;
+    int width, depth;
+    uint32_t sample=0;
+    bool active=false;
+    std::vector<bool> seen;
+    std::vector<float> values;
+    QepCapture(const std::string & path, int w, int d)
+        : stream(path,std::ios::binary|std::ios::trunc),width(w),depth(d),seen(d),values(w) {
+        if (!stream || w<=0 || d<=0) throw std::runtime_error("Cannot open QEP activation capture");
+        stream.write("NMQEP01",8);
+        word(static_cast<uint32_t>(w)); word(static_cast<uint32_t>(d));
+    }
+    void word(uint32_t value) { stream.write(reinterpret_cast<const char *>(&value),sizeof(value)); }
+    void begin() { std::fill(seen.begin(),seen.end(),false); active=true; }
+    void end() {
+        active=false;
+        if (!std::all_of(seen.begin(),seen.end(),[](bool v){return v;}) || !stream)
+            throw std::runtime_error("Incomplete QEP activation coverage");
+        ++sample;
+    }
+    static bool callback(ggml_tensor * tensor, bool ask, void * opaque) {
+        auto & c=*static_cast<QepCapture *>(opaque);
+        if (!c.active) return ask ? false : true;
+        const std::string name=ggml_get_name(tensor), prefix="ffn_norm-";
+        if (name.compare(0,prefix.size(),prefix)!=0) return ask ? false : true;
+        const std::string suffix=name.substr(prefix.size());
+        if (suffix.empty() || suffix.find_first_not_of("0123456789")!=std::string::npos) return ask ? false : true;
+        int layer=std::stoi(suffix);
+        if (layer<0 || layer>=c.depth) return ask ? false : true;
+        if (ask) return true;
+        if (c.seen[layer] || tensor->type!=GGML_TYPE_F32 ||
+            tensor->ne[0]!=c.width || ggml_nrows(tensor)!=1 || !ggml_is_contiguous(tensor))
+            throw std::runtime_error("Invalid QEP gate/up activation tensor: "+name);
+        ggml_backend_tensor_get(tensor,c.values.data(),0,c.values.size()*sizeof(float));
+        if (!std::all_of(c.values.begin(),c.values.end(),[](float x){return std::isfinite(x);}))
+            throw std::runtime_error("Nonfinite QEP activation: "+name);
+        c.word(c.sample); c.word(static_cast<uint32_t>(layer));
+        c.stream.write(reinterpret_cast<const char *>(c.values.data()),c.values.size()*sizeof(float));
+        c.seen[layer]=true;
+        return true;
+    }
+};
+QepCapture * qep_capture=nullptr;
+
 Mode parse_mode(const std::string & name) {
     const std::unordered_map<std::string, Mode> values{
         {"stock", Mode::stock}, {"a8", Mode::a8}, {"fp32", Mode::fp32},
@@ -226,6 +274,8 @@ void execute(const Request & request, std::vector<llama_token> tokens, llama_con
              bool detailed, bool quiet_ops, bool four_phases, bool quality_trace) {
     auto prefix = request.prefix > 0 ? std::min<int>(request.prefix, tokens.size()) : int(tokens.size());
     const bool teacher = request.task == "trace" || request.task == "score";
+    if (qep_capture && (!teacher || request.condition != "idle"))
+        throw std::runtime_error("QEP capture requires matched, idle teacher-forced requests");
     if (request.task == "trace") prefix = std::min({128, prefix, int(tokens.size()) - request.count - 1});
     if (prefix < 2 || prefix + request.count > int(llama_n_ctx(ctx)) ||
         (teacher && prefix + request.count >= int(tokens.size()))) throw std::runtime_error("Invalid prefix, context, or continuation length");
@@ -302,7 +352,9 @@ void execute(const Request & request, std::vector<llama_token> tokens, llama_con
             generated.append(text.data(), n);
         }
         nm_llm::begin_token(at);
+        if (qep_capture) qep_capture->begin();
         forward(ctx, batch.get(), &token, 1, prefix + at);
+        if (qep_capture) qep_capture->end();
         nm_llm::end_token();
         decode.push_back(us(start_step));
         nm_llm::require_coverage(layers);
@@ -438,7 +490,7 @@ int main(int argc, char ** argv) {
             nm_llm::configure(Mode::stock, {}, 1, {});
             nm_llm::multi::pack_variants(options.at("--pack-variants"), options.at("--variant-dir"),
                 options.at("--variant-id"), layers, std::stoi(options.at("--width")),
-                std::stoi(options.at("--ffn-width")));
+                std::stoi(options.at("--ffn-width")), options["--include-w4"] == "1");
             return 0;
         }
         const int threads = std::stoi(options.at("--threads"));
@@ -539,12 +591,27 @@ int main(int argc, char ** argv) {
         context_settings.n_threads_batch = threads;
         context_settings.type_k = GGML_TYPE_F16;
         context_settings.type_v = GGML_TYPE_F16;
+        std::unique_ptr<QepCapture> capture;
+        if (options.count("--capture-ffn-inputs")) {
+            if (mode != Mode::stock || !all_layers || options.at("--arch") != "qwen3")
+                throw std::runtime_error("QEP activation capture requires stock all-layer Qwen3");
+            capture=std::make_unique<QepCapture>(options.at("--capture-ffn-inputs"),
+                                                  std::stoi(options.at("--width")),depth);
+            qep_capture=capture.get();
+            context_settings.cb_eval=QepCapture::callback;
+            context_settings.cb_eval_user_data=qep_capture;
+        }
         std::unique_ptr<llama_context, decltype(&llama_free)> ctx(
             llama_init_from_model(model.get(), context_settings), llama_free);
         if (!ctx) throw std::runtime_error("Could not allocate the selected model context");
         process(options.at("--requests"), ctx.get(), llama_model_get_vocab(model.get()), cpus, layers.size(),
                 options["--detailed-trace"] == "1", options["--quiet-projections"] == "1",
                 options["--transition-phases"] == "4", options["--quality-token-trace"] == "1");
+        if (capture) {
+            capture->stream.flush();
+            if (!capture->sample || !capture->stream) throw std::runtime_error("QEP activation capture failed");
+            std::fprintf(stderr,"NeuroMinds QEP activation samples: %u, depth: %d\n",capture->sample,depth);
+        }
         return 0;
     } catch (const std::exception & error) {
         std::fprintf(stderr, "%s\n", error.what());
