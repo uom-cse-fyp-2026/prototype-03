@@ -139,6 +139,94 @@ def install_hook(source):
     if text.count(old) != 1:
         raise RuntimeError("Pinned llama.cpp tensor buffer override contract changed")
     loader.write_text(text.replace(old, replacement, 1), encoding="utf-8")
+    # Reuse the *entire* pinned CPU MUL_MAT dispatcher on the active GGML
+    # graph workers. The custom op supplies the selected immutable weights,
+    # but neither implements matrix arithmetic nor opens another threadpool.
+    cpu = source / "ggml/src/ggml-cpu/ggml-cpu.c"
+    text = cpu.read_text(encoding="utf-8")
+    dispatch = "static void ggml_compute_forward(struct ggml_compute_params * params, struct ggml_tensor * tensor) {"
+    bridge = r"""
+// The callback ABI only exposes ith/nth. Capture the real scheduler params
+// while a GGML_OP_CUSTOM callback is executing, independently on each worker.
+static _Thread_local struct ggml_compute_params * nm_custom_params;
+static void ggml_compute_forward(struct ggml_compute_params *, struct ggml_tensor *);
+
+void nm_stock_mul_mat(const struct ggml_tensor * weight, const struct ggml_tensor * input,
+                      struct ggml_tensor * output, int ith, int nth) {
+    struct ggml_compute_params * p = nm_custom_params;
+    GGML_ASSERT(p && p->ith == ith && p->nth == nth && p->threadpool);
+    GGML_ASSERT(weight && input && output && input->type == GGML_TYPE_F32 &&
+                output->type == GGML_TYPE_F32 && ggml_is_contiguous(input) &&
+                ggml_is_contiguous(output) && ggml_nrows(input) == 1 &&
+                ggml_nrows(output) == 1 && ggml_n_dims(weight) == 2 &&
+                weight->ne[0] == input->ne[0] && weight->ne[1] == output->ne[0]);
+    struct ggml_tensor op = *output;
+    op.op = GGML_OP_MUL_MAT;
+    memset(op.op_params, 0, sizeof(op.op_params));
+    memset(op.src, 0, sizeof(op.src));
+    op.src[0] = (struct ggml_tensor *) weight;
+    op.src[1] = (struct ggml_tensor *) input;
+    // Original dispatcher chooses extra-buffer repack, tiled / llamafile
+    // where supported, or standard CPU mul_mat (packing + chunk scheduling).
+    ggml_compute_forward(p, &op);
+}
+
+// The normal upstream graph planner reserves the maximum MUL_MAT workspace.
+// Custom ops cannot reveal the runtime-selected dtype in their graph node,
+// so reserve the same worst-case workspace for the six possible types.
+static size_t nm_stock_custom_work_size(int n_tasks, struct ggml_tensor * node) {
+    if (!node->src[0] || node->type != GGML_TYPE_F32 ||
+        node->src[0]->type != GGML_TYPE_F32 || ggml_nrows(node->src[0]) != 1 ||
+        ggml_nrows(node) != 1) {
+        return 0;
+    }
+    const enum ggml_type types[] = { GGML_TYPE_F32, GGML_TYPE_Q8_0, GGML_TYPE_Q6_K,
+                                    GGML_TYPE_Q4_K, GGML_TYPE_Q3_K, GGML_TYPE_Q2_K };
+    struct ggml_tensor weight = {0};
+    weight.ne[0] = node->src[0]->ne[0];
+    weight.ne[1] = node->ne[0];
+    weight.ne[2] = weight.ne[3] = 1;
+    struct ggml_tensor op = *node;
+    op.op = GGML_OP_MUL_MAT;
+    memset(op.src, 0, sizeof(op.src));
+    op.src[0] = &weight;
+    op.src[1] = node->src[0];
+    size_t result = 0;
+    for (size_t i = 0; i < sizeof(types)/sizeof(types[0]); ++i) {
+        weight.type = types[i];
+        if (weight.ne[0] % ggml_blck_size(weight.type)) continue;
+        weight.nb[0] = ggml_type_size(weight.type);
+        weight.nb[1] = ggml_row_size(weight.type, weight.ne[0]);
+        weight.nb[2] = weight.nb[1] * weight.ne[1];
+        weight.nb[3] = weight.nb[2];
+        const enum ggml_type dot_type = type_traits_cpu[weight.type].vec_dot_type;
+        size_t cur = dot_type == GGML_TYPE_F32 ? 0 : ggml_row_size(dot_type, weight.ne[0]);
+        // Same formula as upstream GGML_OP_MUL_MAT below, conservatively
+        // including Q4_K activation scratch for the extra-buffer path.
+        cur = GGML_PAD(cur, 64) + ggml_tiled_wdata_size(n_tasks, &op);
+        result = MAX(result, cur);
+    }
+    return result;
+}
+"""
+    custom = "                ggml_compute_forward_custom(params, tensor);"
+    custom_new = """                struct ggml_compute_params * previous = nm_custom_params;
+                nm_custom_params = params;
+                ggml_compute_forward_custom(params, tensor);
+                nm_custom_params = previous;"""
+    planner = """                case GGML_OP_MUL_MAT:
+                    {
+                        const enum ggml_type vec_dot_type = type_traits_cpu[node->src[0]->type].vec_dot_type;"""
+    planner_new = """                case GGML_OP_CUSTOM:
+                    {
+                        cur = nm_stock_custom_work_size(n_tasks, node);
+                    } break;
+""" + planner
+    for old, new in ((dispatch, bridge + "\n" + dispatch), (custom, custom_new), (planner, planner_new)):
+        if text.count(old) != 1:
+            raise RuntimeError("Pinned GGML CPU dispatcher contract changed")
+        text = text.replace(old, new, 1)
+    cpu.write_text(text, encoding="utf-8")
     # Keep the stock repack implementation in its upstream translation unit.
     repack = source / 'ggml/src/ggml-cpu/repack.cpp'
     with repack.open('a', encoding='utf-8') as out:

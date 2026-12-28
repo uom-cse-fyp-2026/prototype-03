@@ -20,6 +20,8 @@ import zipfile
 
 from llm_assets import BINARY, DEPS, MODELS, ROOT, atomic_json, locked, log, prepare, sha_file
 
+STOCK_EXECUTOR_ABI = "ggml-cpu-mul-mat-v1"
+
 MODES = ("stock", "a8", "fp32", "activation", "adaptive")
 CONDITIONS = ("idle", "contended", "transition")
 OP_FIELDS = ("token", "layer", "projection", "selected_a8", "hardware", "peak_rms",
@@ -119,13 +121,18 @@ def verify_selective_repack_log(path, layers):
     return len(raw), len(repacked)
 
 
-def verify_stock_optimized_log(path, layers):
+def verify_stock_optimized_log(path, layers, precision=None):
     lines = path.read_text(encoding="utf-8",errors="replace").splitlines()
     marker = "NeuroMinds stock GEMV: "
     observed = {line.split(marker,1)[1].strip() for line in lines if marker in line}
     expected = {f"blk.{layer}.ffn_{p}.weight" for layer in layers for p in ("up","gate")}
-    if observed != expected or any("NeuroMinds raw FFN buffer:" in line for line in lines):
-        raise RuntimeError("Stock-optimized gate/up repack coverage failed")
+    dispatch = "NeuroMinds stock MUL_MAT: "
+    dispatches = {tuple(line.split(dispatch, 1)[1].split()) for line in lines if dispatch in line}
+    executed = {name for name, _ in dispatches}
+    if precision is not None and dispatches != {(name, precision) for name in expected}:
+        raise RuntimeError("Forced stock MUL_MAT precision did not match requested path")
+    if observed != expected or executed != expected or any("NeuroMinds raw FFN buffer:" in line for line in lines):
+        raise RuntimeError("Stock-optimized gate/up repack or MUL_MAT dispatch coverage failed")
     return len(observed)
 
 

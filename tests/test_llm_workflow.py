@@ -226,6 +226,12 @@ class MultiPrecisionPolicy(unittest.TestCase):
         self.assertEqual(item.split()[:5], ["12", "1", "w3-a4", "0", "16"])
         self.assertEqual(len(item.split()), 18)
 
+    def test_stock_projection_cost_does_not_double_count_activation_packing(self):
+        rows=[{**r,"projection_wall_us":24,"residual_quant_us":5} for r in self.observations()]
+        point=multi.policy_point(rows,rows,q8k_layout=True,stock_executor=True)
+        self.assertEqual(point["cost_us"],24)
+        self.assertEqual(point["prepare_us"],0)
+
     def test_selected_prompt_sets_are_disjoint(self):
         for profile in multi.PROFILES.values():
             groups = multi.prompt_splits(profile, 4533)
@@ -511,7 +517,7 @@ class DatasetIntegration(unittest.TestCase):
             results = Path(directory)
             args = SimpleNamespace(model="qwen3-0.6b", quality_prefix=256, results=results,
                                    profile_settings={"quality_windows": 1, "quality_tokens": 1, "conditions": ["idle"]},
-                                   seed=42, manifest={"corpus_sha256": "fixture"}, peak_memory_mib=None,
+                                   seed=42, manifest={"corpus_sha256": "fixture"}, peak_memory_mib=None, quality_reference="bf16",
                                    min_phase_seconds=0, reference="bf16", fp32="fp32", deployment="q4",
                                    corpus="fixture", splits={"fit": [{"text": "warmup"}]}, configurations=registry,
                                    weight_backend="ggml", variants="variants", variant_id="synthetic", variant_memory_mib=1536)

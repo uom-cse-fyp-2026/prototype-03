@@ -18,7 +18,7 @@ import sys
 
 from experiment_cpu import initial_allocation, inventory
 from llm_assets import BINARY, BUILD, DEPS, MODELS, ROOT, atomic_json, locked, prepare, prepare_variants, sha_file
-from llm_experiment import corpus, identity, native, paired_interval, prompts, request
+from llm_experiment import STOCK_EXECUTOR_ABI, corpus, identity, native, paired_interval, prompts, request
 from multi_precision import (TRACE_OPTIONS, WARMUP, policy_text, experiment_key, verify_coverage,
                              without_warmup, token_fingerprint, timing_metrics, ppl_measurement)
 
@@ -45,6 +45,9 @@ def validate_calibration(calibration):
     policy = calibration / "multi-policy.txt"
     if manifest["identity"].get("precision_profile") != "ggml-dot":
         raise ValueError("A fresh --native-only calibration is required")
+    if (manifest["identity"].get("stock_optimized") and
+            manifest["identity"].get("stock_executor") != STOCK_EXECUTOR_ABI):
+        raise ValueError("Previous stock executor calibration is incompatible; choose a fresh results directory")
     if (metadata["key"] != experiment_key(manifest) or
         metadata["native_policy_sha256"] != sha_file(policy) or
         metadata["search_sha256"] != sha_file(calibration / "k-search.json") or

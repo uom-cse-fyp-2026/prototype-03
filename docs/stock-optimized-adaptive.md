@@ -1,84 +1,135 @@
-# Stock-optimized adaptive execution (experimental, Xeon AVX2)
+# Full stock CPU executors for adaptive precision (Xeon AVX2)
 
-The previous matched diagnostic showed a raw W4/A8 execution route matching
-stock without repacking exactly, while selective repacking recovered only
-part of the gap to stock. This treatment aims to retain **the stock
-Q4_K layout and computation for both prefill and adaptive W4/A8 decode**.
+This branch supersedes the Q4-only stock-executor integration in
+`feature/stock-optimized-adaptive`. The earlier branch and its measured
+results remain unchanged. Reusing GGML vector-dot kernels alone was not
+equivalent to reusing the stock executor. This branch addresses that gap
+for **all six native precision variants**, without changing the selector's
+quality/error objective.
 
-## Design
+## What runs
 
-- A separate opt-in `--stock-optimized` treatment (not compatible with
-  `--selective-repack`). Load the normal repacked stock model. No second
-  physical copy of the deployment weights is allocated.
-- For single-token W4/A8, invoke the pinned upstream
-  `ggml_gemv_q4_K_8x8_q8_K` on the existing repacked model tensor and the
-  already-prepared shared Q8_K input. Each worker receives a disjoint
-  eight-row-aligned interval. No nested graph, new worker pool or custom
-  matrix arithmetic. Model tensor pointers are immutable and live for
-  the whole llama context; they are not scheduler-copy operands of the
-  custom callback.
-- W6/A8, W8/A8 and other native paths retain the existing pinned GGML
-  vector-dot routines; the pinned AVX2 repack registry does **not** offer
-  a repacked Q6_K or Q8_0 route on this CPU. FP32 remains the reference and
-  fallback. Do not claim all six use repacked GEMV.
-- Paired calibration probes forward a clean stock-repacked W4 trajectory
-  while evaluating the candidate on the same local input. In audit only,
-  invert the upstream interleaved Q4_K layout one row at a time for the
-  FP32-weight-error calculation; no permanent raw copy.
-- Validate actual repack support and names for all gate/up tensors;
-  fail closed if unavailable. Current opt-in is AVX2, not a physical ARM
-  performance claim. Existing raw and selective modes remain controls.
+The patched, pinned llama.cpp CPU backend exposes the original
+`ggml_compute_forward(..., GGML_OP_MUL_MAT)` dispatcher from a custom
+operation, using the existing GGML worker's real compute parameters,
+threadpool, and graph-planned workspace. The adaptive inspector chooses a
+weight tensor, but does not implement the matrix arithmetic, quantize the
+production input itself, or spawn another worker pool. GGML performs
+activation packing and its own parallel scheduling.
 
-## Experiments
+| Runtime selection | Weight format | Stock CPU activation | Actual route on Xeon AVX2 |
+|---|---|---|---|
+| W2/A8 | Q2_K | Q8_K | Upstream CPU MUL_MAT dispatch |
+| W3/A8 | Q3_K | Q8_K | Upstream CPU MUL_MAT dispatch |
+| W4/A8 | Q4_K | Q8_K | Upstream CPU MUL_MAT with stock extra/repacked buffer |
+| W6/A8 | Q6_K | Q8_K | Upstream CPU MUL_MAT dispatch |
+| W8/A8 | Q8_0 | Q8_0 | Upstream CPU MUL_MAT dispatch |
+| WFP32/AFP32 | F32 | F32 | Upstream CPU MUL_MAT dispatch; high precision fallback |
 
-Build on the Xeon and run the forced W4 diagnostic first:
+The pinned AVX2 profile offers Q4_K 8x8 repacking for the above formats,
+not Q2_K (AVX512-only repack in this version), Q3_K, Q6_K or Q8_0.
+Those formats use stock's ordinary CPU path, including its native
+kernels, chunk scheduling, and specialized GEMM dispatch when eligible.
+No unsupported repacked format is invented. The Q4 tensor is the actual
+stock repacked deployment tensor; sidecars are ordinary native GGML
+blocks loaded once and viewed without copying. No second W4 weight copy.
+This is stock **operator** execution, not a claim of stock entire-graph
+fusion for the dynamic custom nodes. The rest of the model, including
+prefill, stays in the stock Q4_K_M deployment graph.
+
+## Technical details
+
+- The graph hook only replaces single-token FFN up/gate operations.
+- The custom callback captures each scheduler worker's original
+  `ggml_compute_params` in thread-local scope and calls the stock
+  dispatcher on a non-owning MUL_MAT descriptor. All workers participate
+  in the same operation and barriers. The graph planner reserves the
+  maximum upstream workspace across the six types; scratch is shared,
+  not allocated per projection or worker by NeuroMinds.
+- Ordinary sidecar storage is immutable and uses the same GGML types and
+  strides as the corresponding stock operation. For stock Q4, preserve
+  the original tensor's CPU_REPACK buffer/traits so it dispatches to the
+  exact repacked executor.
+- Probe and paired-audit operations forward the same clean stock W4
+  trajectory through the **same upstream dispatcher**, enabling matched
+  inputs for numerical calibration. Audit-only activation copies and
+  FP32 reference computations remain separate. The MLIR FP32 dot remains
+  a numerical reference: the actual FP32 execution route now uses stock
+  F32 MUL_MAT, so numerical reference and production fallback are distinct.
+- Native activation packing is included in measured stock projection
+  wall time; audit-only copies are not charged as preparation. Residual
+  feature cost remains part of inspection. Do not compare the old and new
+  timing categories as if they had identical accounting.
+- The runtime logs the actual precision dispatched at each projection.
+  Host and policy evaluation requires all 56 gate/up projection markers.
+  Manifest ABI `ggml-cpu-mul-mat-v1` rejects reuse of a previous Q4-only
+  calibration. Use fresh results directories.
+- This opt-in requires native-only AVX2 and all-layer adaptation. Other
+  portable/legacy modes are unchanged; ARM performance is not established.
+
+## Validation on Xeon
+
+Use a new branch and fresh results. Keep the previous result directories.
 
 ```bash
+git fetch origin
+git switch --track origin/feature/full-stock-executors
 source ./env.sh
 bash ./nm llm-build --jobs 4
-cmake --build build/llm --target nm-stock-gemv-test nm-stock-runtime-test --parallel 4
-build/llm/bin/nm-stock-gemv-test
+cmake --build build/llm --target nm-stock-runtime-test --parallel 4
 build/llm/bin/nm-stock-runtime-test
-bash ./nm llm-quality-parity --results results/xeon-stock-gemv-parity --threads 8 --context 512 --include-selective --include-stock-optimized
 ```
 
-The matrix test verifies lossless inverse rows and identical output to the
-stock repacked GGML graph across 1, 3, 8 and 64 worker partitions. Its speed
-sample is synthetic and single-threaded, not trained-model decode timing.
-The numerical diagnostic compares against exactly matched stock windows; it
-does not measure quiet throughput.
+The regression directly compares each adaptive runtime forced path against
+a separate ordinary stock `ggml_mul_mat` graph on the exact same weight
+bytes, Qwen-sized 3072x1024 matrices and three input vectors. It uses
+1/2/4/8 worker threads, two gate/up projections, and all six precisions:
+144 projections with exact float output equality. It loads the production
+GGUF sidecars and uses the real MLIR-linked executable; no emulated kernel.
+This was verified on the development AVX2 CPU; repeat on the Xeon.
+A scored policy with synthetic idle hardware also selected W4 for up and
+W6 for gate, matching the corresponding separate stock matrices exactly
+for six additional projections. The actual production runner also passed the synthetic Qwen decoder smoke:
+all six forced quiet/audited routes, six paired probes preserving the
+stock NLL trajectory, FP32 fallback, and exact W4 end-to-end NLL parity.
+The short sweep was exercised end to end on the same synthetic model with
+all seven treatments and matching token fingerprints. These are functional
+development checks, not trained-model performance results. The Python
+regression suite passed 78 tests.
 
-Calibrate on the new route (not the previous raw/selective policy):
+Before running the full calibration, use the short matched **quiet**
+executor sweep to check all six fixed decode paths against stock:
 
 ```bash
-bash ./nm llm-framework --results results/xeon-stock-optimized --threads 8 --jobs 4 --profile quick --context 512 --quality-reference stock --stock-optimized
+bash ./nm llm-executor-sweep --results results/xeon-full-stock-sweep --threads 8 --context 512
+cat results/xeon-full-stock-sweep/summary.md
 ```
 
-Keep the strict zero-regression validation gate and evaluate independently.
-Aim for **lower held-out PPL than stock and at least 90% of stock throughput**
-as an experimental target, not a measured achievement. Also compare with
-W6/A8 and report peak RSS, local error violations, and paired intervals.
-Do not tune on the WikiText test. Run a larger held-out experiment and
-repeat sessions after a quick pass. If a candidate fails, retain stock.
+It runs 7 treatments (stock plus six forced gate/up formats), twice, on
+identical 4x16 WikiText-2 windows. The report gives PPL, quiet tokens/s,
+paired throughput ratios, and peak RSS. It does not fit predictors or
+calibrate a policy. These are not full-model quantizations of each weight
+format, nor do they certify local error budget eligibility.
 
-## Initial development evidence (24 Dec 2026)
+Then run a fresh calibration and deployment ablation only if justified:
 
-Built the actual pinned GGML AVX2 CPU libraries on a cloud CPU and executed
-`tests/stock_gemv_test.cpp`: six combinations of width 256/1024 and
-rows 40/512/3072 passed exact raw-row roundtrip and zero maximum absolute
-difference from the stock repacked matrix multiply, across worker partitions
-1/3/8/64 (including empty partitions). At shape 3072×1024, an alternating
-seven-sample single-thread kernel-only microbenchmark measured 806.428 µs
-raw row-dot versus 518.835 µs stock repacked GEMV (1.554×). This is a synthetic
-development-machine kernel measurement, not a Xeon end-to-end throughput,
-perplexity, or energy measurement.
+```bash
+bash ./nm llm-framework --results results/xeon-full-stock-adaptive --threads 8 --jobs 4 --profile quick --context 512 --quality-reference stock --stock-optimized
+```
 
-The adaptive custom prepare/up/gate GGML graph also matched stock outputs
-exactly for eight projections (four distinct inputs, 3072×1024 matrices,
-four threads), with coverage enforced. This integration test used the actual
-stock GGML and adaptive code, linked against a development-only ABI stub for
-the unrelated MLIR FP32/reference functions (the quantized forced path does
-not call them). The production MLIR runner and trained-model Xeon tests were
-not completed on the cloud because the pinned toolchain download was blocked.
-The production branch contains no stub; the optional test target links the
-normal MLIR runtime when built on the Xeon.
+Same research threshold: lower held-out PPL than stock, at least 90% of
+matched stock throughput, zero audited local errors, and eligible memory.
+If unsuccessful, retain stock deployment; the next controlled research
+question is the selection policy rather than a claim that all stock
+operators automatically yield better quality. Confirm successful quick
+results with a frozen policy on an untouched corpus slice, not the same
+64 tokens. The deployment recommendation has a stricter speed condition.
+
+## Prior physical Xeon result (Q4-only branch)
+
+On the previous archived calibration, forced optimized W4 matched stock
+PPL 24.692341 and achieved 24.17 vs 24.50 tok/s (98.7%). The adaptive
+policy produced PPL 26.405 and 18.77 tok/s. W4 was eligible for 2,752
+of 3,584 decisions, yet selected zero times; W8 dominated at 86.4%.
+These are historical results from the **older branch**, not measurements
+of the implementation in this branch.

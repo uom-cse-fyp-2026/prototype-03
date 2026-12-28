@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
 from llm_assets import BINARY, BUILD, DEPS, MODELS, ROOT, WEIGHT_VARIANTS, atomic_json, locked, log, prepare, prepare_fp32, prepare_variants, sha_file
 from experiment_cpu import cpu_list, initial_allocation, inventory
-from llm_experiment import atomic_tsv, corpus, group_ops, identity, native, paired_interval, prompts, request
+from llm_experiment import STOCK_EXECUTOR_ABI, atomic_tsv, corpus, group_ops, identity, native, paired_interval, prompts, request
 from scored import fit
 
 PROFILES = {
@@ -189,7 +189,7 @@ def without_warmup(result):
     return tuple([row for row in rows if row["case"] != WARMUP] for rows in result)
 
 
-def policy_point(errors, timing, feature="peak_rms", q8k_layout=False):
+def policy_point(errors, timing, feature="peak_rms", q8k_layout=False, stock_executor=False):
     distinct = {(row["case"], row["token"]) for row in errors}
     if len(distinct) < MIN_SAMPLES or not timing:
         return None
@@ -202,9 +202,17 @@ def policy_point(errors, timing, feature="peak_rms", q8k_layout=False):
     peaks = [row[feature] for row in errors]
     # Probes measure Q8_K packing once, in the residual calculation. A peak/RMS
     # policy pays it in preparation; a residual policy already pays it as inspection.
-    preparations = [2 * (row["prepare_us"] + (row["residual_quant_us"]
-                          if q8k_layout and feature == "peak_rms" else 0)) for row in timing]
-    cost = statistics.median(row["kernel_us"] + row["dispatch_us"] + prep for row, prep in zip(timing, preparations))
+    if stock_executor:
+        # Stock dispatch includes its own activation packing and worker
+        # scheduling. Numerical audit copies and residual quantization must
+        # not be charged again as projection preparation. The latter is
+        # still included in inspection for actual residual-based policies.
+        preparations = [0.0 for _ in timing]
+        cost = statistics.median(row["projection_wall_us"] for row in timing)
+    else:
+        preparations = [2 * (row["prepare_us"] + (row["residual_quant_us"]
+                              if q8k_layout and feature == "peak_rms" else 0)) for row in timing]
+        cost = statistics.median(row["kernel_us"] + row["dispatch_us"] + prep for row, prep in zip(timing, preparations))
     if not math.isfinite(cost) or cost <= 0:
         raise ValueError("Invalid projection calibration timing")
     inspection = statistics.median(max(0, r.get("decision_us", 0) -
@@ -377,7 +385,8 @@ def initialize(args):
     runtime.update(host=os.uname().nodename, kernel=os.uname().release, variant_id=args.variant_id,
                    affinity=args.cpus, weight_backend=args.weight_backend, policy_schema=3,
                    precision_profile="ggml-dot" if args.native_only else "all",
-                   selective_repack=getattr(args,"selective_repack",False), stock_optimized=getattr(args,"stock_optimized",False), mems_allowed=args.cpu_information["mems_allowed"],
+                   selective_repack=getattr(args,"selective_repack",False), stock_optimized=getattr(args,"stock_optimized",False),
+                   stock_executor=STOCK_EXECUTOR_ABI if getattr(args,"stock_optimized",False) else None, mems_allowed=args.cpu_information["mems_allowed"],
                    cpu_topology={str(cpu): args.cpu_information["topology"][cpu] for cpu in args.cpus},
                    git_head=subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip(),
                    workflow_sha256={path.name: sha_file(path) for path in workflow_sources})
@@ -644,7 +653,8 @@ def calibrate(args):
                     errors = [*timing, *fit_data[0, "spike"][cell], *fit_data[0, "mixed"][cell]]
                     for feature in FEATURES:
                         q8k = args.configurations[precision]["activation_representation"] == "Q8_K"
-                        point = policy_point(errors, timing, feature, q8k_layout=q8k)
+                        point = policy_point(errors, timing, feature, q8k_layout=q8k,
+                                             stock_executor=getattr(args, "stock_optimized", False))
                         if stress == "clean":
                             if point is None:
                                 missing[feature].append(context)
@@ -1357,7 +1367,7 @@ def parser():
                          help="GGML variants or a shared AnyPrecision W3–W8 parent")
     command.add_argument("--native-only", action="store_true",
                          help="restrict to five GGML integer dots (W8/W6/W4/W3/W2-A8) plus FP32 fallback")
-    command.add_argument("--stock-optimized", action="store_true", help="Use stock AVX2 repacked Q4_K gate/up GEMV and preserve stock prefill.")
+    command.add_argument("--stock-optimized", action="store_true", help="Use full stock CPU MUL_MAT dispatch for all six native gate/up precisions and preserve stock prefill.")
     command.add_argument("--selective-repack", action="store_true",
                          help="experimental: preserve extra buffer repacking outside raw gate/up matrices")
     command.add_argument("--precision", help="candidate to run with the force command")

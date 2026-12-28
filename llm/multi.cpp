@@ -27,7 +27,7 @@
 #include <stdexcept>
 
 extern "C" bool nm_q4_repack_supported(const ggml_tensor *);
-extern "C" void nm_q4_repack_gemv(const ggml_tensor *, const void *, float *, int, int);
+extern "C" void nm_stock_mul_mat(const ggml_tensor *, const ggml_tensor *, ggml_tensor *, int, int);
 extern "C" void nm_q4_repack_raw_row(const ggml_tensor *, int64_t, void *);
 
 namespace nm_llm::multi {
@@ -263,7 +263,7 @@ struct Layer {
     std::array<const Matrix *, weight_count> weight[2]{};
     Activations x;
     const ggml_tensor * deployment[2]{};
-    std::array<block_q8_K, max_width / QK_K> clean_q8k{};
+    unsigned stock_executor_logged[2]{};
 
     std::array<Stats, max_workers> stats[2];
 };
@@ -461,8 +461,13 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
     }
     layer.inspect_us = elapsed(start);
     std::array<double, layout_count> prep{};
+    // Stock MUL_MAT performs its own native activation packing with the
+    // scheduler workspace. Only prepare expanded/packed copies for the
+    // numerical audit (or legacy executors); feature residuals above are
+    // still computed when requested by the inspector.
+    const bool audit = probe || state.options.observe_error;
     for (std::size_t i = 1; i < uses.size(); ++i) {
-        if (!uses[i]) continue;
+        if (!uses[i] || (state.options.stock_optimized && !audit)) continue;
         const auto begin = Clock::now();
         if (i == index(Layout::q8k) && measure_residual) {
             if (expand[i]) layer.x.unpack(Layout::q8k, layer.x.expanded[i].data(), width);
@@ -471,9 +476,10 @@ void prepare(ggml_tensor * dst, int worker, int, void * userdata) {
         }
         prep[i] = elapsed(begin) / uses[i];
     }
-    for (int p = 0; p < 2; ++p) layer.prepare_us[p] = prep[index(state.layout[layer.choice[p].id])];
-    if (state.options.stock_optimized && (probe || state.options.paired_audit))
-        ggml_get_type_traits_cpu(GGML_TYPE_Q8_K)->from_float(raw, layer.clean_q8k.data(), width);
+    // Audit-only activation copies must not be priced as production
+    // preparation: the actual stock packing is included in MUL_MAT time.
+    for (int p = 0; p < 2; ++p)
+        layer.prepare_us[p] = state.options.stock_optimized ? 0 : prep[index(state.layout[layer.choice[p].id])];
     layer.prepared = true;
     *static_cast<int32_t *>(dst->data) = 1;
 }
@@ -494,6 +500,33 @@ float repacked_weight_dot(const ggml_tensor * tensor, int64_t row, const float *
     nm_q4_repack_raw_row(tensor, row, raw.data());
     ggml_get_type_traits(GGML_TYPE_Q4_K)->to_float(raw.data(), scratch, tensor->ne[0]);
     return nm_llm::dot_fp32(input, scratch, tensor->ne[0]);
+}
+
+// Ordinary sidecars are the identical GGML block representation that the
+// stock CPU backend consumes. Construct a non-owning tensor descriptor only;
+// data remains in the registry, with no copy or new allocator/threadpool.
+// On the pinned Xeon AVX2 profile only Q4_K of our six formats has a stock
+// extra repack implementation; the base model retains its original buffer.
+ggml_tensor stock_weight(const Matrix & matrix) {
+    ggml_tensor t{};
+    t.type = matrix.type;
+    t.ne[0] = matrix.width;
+    t.ne[1] = matrix.rows;
+    t.ne[2] = t.ne[3] = 1;
+    t.nb[0] = ggml_type_size(matrix.type);
+    t.nb[1] = matrix.stride;
+    t.nb[2] = t.nb[3] = matrix.stride * matrix.rows;
+    t.data = const_cast<void *>(matrix.data);
+    return t;
+}
+void stock_project(const ggml_tensor * deployment, const Matrix & matrix, Weight weight,
+                   ggml_tensor * dst, const ggml_tensor * input, const float * values,
+                   int worker, int workers) {
+    auto sidecar = stock_weight(matrix);
+    auto activation = *input;
+    activation.data = const_cast<float *>(values);
+    nm_stock_mul_mat(weight == Weight::w4 ? deployment : &sidecar,
+                     &activation, dst, worker, workers);
 }
 
 template<int projection>
@@ -532,8 +565,13 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
     const auto start = Clock::now();
     stats.dispatch_start = dispatch;
     stats.kernel_start = start;
-    if (state.options.stock_optimized && precision.weight == Weight::w4) {
-        nm_q4_repack_gemv(deployment_tensor, packed, output, worker, workers);
+    if (state.options.stock_optimized) {
+        if (worker == 0 && !(layer.stock_executor_logged[projection] & (1u << id))) {
+            std::fprintf(stderr, "NeuroMinds stock MUL_MAT: %s %s\n",
+                         ggml_get_name(deployment_tensor), precision.name.c_str());
+            layer.stock_executor_logged[projection] |= 1u << id;
+        }
+        stock_project(deployment_tensor, weights, precision.weight, dst, dst->src[0], raw, worker, workers);
     } else if (integer) {
         for (auto row = first; row < last; ++row)
             dot(weights.width, output + row, 0, weights.row(row), 0, packed, 0, 1);
@@ -541,8 +579,12 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
         for (auto row = first; row < last; ++row)
             output[row] = floating_dot(weights, unpack, row, floating, scratch.data(), precision.bits);
     }
-    for (auto row = first; row < last; ++row)
-        if (!std::isfinite(output[row])) invalid("nonfinite projection output");
+    // Stock dynamically assigns rows to workers; this callback does not own
+    // a fixed interval. The graph's normal barrier publishes its output.
+    // Audit validates it in the following op; quiet mode follows stock.
+    if (!state.options.stock_optimized)
+        for (auto row = first; row < last; ++row)
+            if (!std::isfinite(output[row])) invalid("nonfinite projection output");
     stats.kernel_end = Clock::now();
     stats.kernel_us = std::chrono::duration<double, std::micro>(stats.kernel_end - start).count();
     layer.stats[projection][worker] = stats;
@@ -581,7 +623,8 @@ void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
     const bool forward_deployment = reference_trajectory &&
         (precision.weight != Weight::w4 || layout != Layout::raw || raw != clean);
     for (auto row = first; row < last; ++row) {
-        const double ref = precision.weight == Weight::fp32 && layout == Layout::raw ? joint_output[row] :
+        if (!std::isfinite(joint_output[row])) invalid("nonfinite projection output");
+        const double ref = !state.options.stock_optimized && precision.weight == Weight::fp32 && layout == Layout::raw ? joint_output[row] :
             floating_dot(fp32, nullptr, row, raw, scratch.data());
         const double weight = precision.weight == Weight::fp32 ? ref :
             (layout == Layout::raw ? joint_output[row] :
@@ -607,7 +650,7 @@ void evaluate(ggml_tensor * dst, int worker, int workers, void * userdata) {
         }
     }
     if (state.options.stock_optimized && reference_trajectory)
-        nm_q4_repack_gemv(deployment_tensor, layer.clean_q8k.data(), output, worker, workers);
+        stock_project(deployment_tensor, deployment, Weight::w4, dst, dst->src[0], clean, worker, workers);
 }
 
 }  // namespace
@@ -620,6 +663,9 @@ void configure(const Options & options, const std::vector<int> & layers) {
         throw std::runtime_error("Build with NM_COMPILED_POLICY_FILE before using --compiled-policy");
 #endif
 
+    if (options.stock_optimized && (!options.native_only || options.anyprec || options.selective_repack ||
+                                    !ggml_cpu_has_avx2()))
+        throw std::runtime_error("Stock MUL_MAT requires the native-only AVX2 profile");
     if (layers.empty() || options.width <= 0 || options.width > max_width || options.width % QK_K ||
         options.rows <= 0 || !std::isfinite(options.error_budget) || options.error_budget < 0 ||
         options.error_budget > 1 || (options.paired_audit && !options.observe_error) ||

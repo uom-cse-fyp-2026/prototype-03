@@ -62,6 +62,14 @@ class Framework(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     a.frozen(r)
 
+    def test_old_q4_only_calibration_is_not_reused(self):
+        with tempfile.TemporaryDirectory() as td:
+            r=pathlib.Path(td)
+            (r/"manifest.json").write_text(json.dumps({"identity":{"precision_profile":"ggml-dot","stock_optimized":True}}))
+            (r/"multi-policy.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError,"Previous stock executor"):
+                a.validate_calibration(r)
+
     def test_paired_summary_measures_memory_and_respects_pairing(self):
         args=SimpleNamespace(variant_memory_mib=1536,seed=4533)
         sessions=[]
