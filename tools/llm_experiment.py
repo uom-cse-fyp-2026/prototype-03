@@ -57,6 +57,7 @@ def parser():
         sub.add_argument("--threads", type=int, default=min(8, len(os.sched_getaffinity(0))))
         sub.add_argument("--context", type=int, default=2048)
         sub.add_argument("--stock-optimized", action="store_true")
+        sub.add_argument("--native-only-adaptive", action="store_true")
         if command == "generate":
             sub.add_argument("--prompt", required=True)
             sub.add_argument("--max-new-tokens", type=int, default=64)
@@ -133,6 +134,16 @@ def verify_stock_optimized_log(path, layers):
     if observed != expected or any("NeuroMinds raw FFN buffer:" in line for line in lines):
         raise RuntimeError("Stock-optimized gate/up repack coverage failed")
     return len(observed)
+
+
+def adaptive_extra_flags(args, mode):
+    if mode != "adaptive":
+        return ()
+    if getattr(args, "stock_optimized", False):
+        return ("--native-only", 1, "--stock-optimized", 1)
+    if getattr(args, "native_only_adaptive", False):
+        return ("--native-only", 1)
+    return ()
 
 
 def native(args, directory, label, model_path, mode, requests, *, layers=None, stress="clean", policy=None,
@@ -422,8 +433,7 @@ def evaluate_quality(args, directory, reference, deployment, policy):
     for mode in ("bf16", *MODES):
         selected = mode in {"activation", "adaptive"}
         target = reference if mode == "bf16" else deployment
-        stock_optimized_flags = ("--stock-optimized", 1) if (
-            mode == "adaptive" and getattr(args, "stock_optimized", False)) else ()
+        stock_optimized_flags = adaptive_extra_flags(args, mode)
         cases, _ = native(args, directory, f"quality-{mode}", target,
                           "stock" if mode == "bf16" else mode, req,
                           policy=policy if selected else None, extra=stock_optimized_flags)
@@ -454,8 +464,7 @@ def timed_runs(args, directory, gguf, policy, evaluation):
                     for row in samples for condition in CONDITIONS]
         rng.shuffle(requests)
         for mode in modes:
-            stock_optimized_flags = ("--stock-optimized", 1) if (
-                mode == "adaptive" and getattr(args, "stock_optimized", False)) else ()
+            stock_optimized_flags = adaptive_extra_flags(args, mode)
             cases, operations = native(args, directory, f"timing-{session+1}-{mode}", gguf, mode, requests,
                                        policy=policy if mode in {"activation", "adaptive"} else None,
                                        extra=stock_optimized_flags)
