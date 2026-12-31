@@ -1,0 +1,705 @@
+{
+  "identity": {
+    "model": "qwen3-0.6b",
+    "configuration": {
+      "repo": "Qwen/Qwen3-0.6B",
+      "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "architecture": "Qwen3ForCausalLM",
+      "gguf_architecture": "qwen3",
+      "hidden": 1024,
+      "intermediate": 3072,
+      "layers": 28,
+      "projections": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "checkpoint": {
+        "model_type": "qwen3",
+        "hidden_act": "silu",
+        "head_dim": 128,
+        "num_attention_heads": 16,
+        "num_key_value_heads": 8,
+        "attention_bias": false,
+        "tie_word_embeddings": true,
+        "vocab_size": 151936,
+        "max_position_embeddings": 40960,
+        "rope_theta": 1000000,
+        "rms_norm_eps": 1e-06,
+        "torch_dtype": "bfloat16"
+      },
+      "all_layers": true
+    },
+    "assets": {
+      "model": "qwen3-0.6b",
+      "recipe": {
+        "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+        "llama_cpp": "8c447d583f5705723106cd989ea4c2e1019214f4",
+        "bf16": true,
+        "quantization": "Q4_K_M",
+        "projection_type": "q4_k",
+        "projection_layers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27
+        ]
+      },
+      "checkpoint_shard_bytes": 1503300328,
+      "assets": {
+        "reference-bf16.gguf": {
+          "bytes": 1509347264,
+          "mtime_ns": 1797492796091481094,
+          "sha256": "b3314af73afc08afe683ff7772c536df84aa2970ab4ed0202976652151cf6bac"
+        },
+        "deployment-q4.gguf": {
+          "bytes": 484219840,
+          "mtime_ns": 1797492819775227273,
+          "sha256": "c0277e40038ed785834e4a0698877a9a3c9796582bf11aca891bed6c738bb8bb"
+        }
+      }
+    },
+    "binary_sha256": "bc71d63dd445e4a01fe3da9221b78fe788424503d5725a77a0c8da9a8981fdbf",
+    "cpu": {
+      "model name": "Intel(R) Xeon(R) CPU E7-4820 v3 @ 1.90GHz",
+      "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid dca sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm cpuid_fault epb invpcid_single pti intel_ppin ssbd ibrs ibpb stibp tpr_shadow vnmi flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm cqm xsaveopt cqm_llc cqm_occup_llc dtherm arat pln pts md_clear flush_l1d"
+    },
+    "machine": "x86_64",
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "threads": 8,
+    "context": 2048,
+    "policy_schema": 1,
+    "prompt_suite_sha256": "ed01c3ff17ddb5325cefd936a0ae22dcfafa7192af197d5a43f307dfcdb88403"
+  },
+  "rows": [
+    {
+      "layer": 0,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 692,
+      "peak_limit": 19.9341525,
+      "residual_limit": 0.0217282775,
+      "normal_ratio": 0.34518517062320786,
+      "contended_ratio": 0.36361417929617257
+    },
+    {
+      "layer": 0,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 22.8294898,
+      "residual_limit": 0.0296816561,
+      "normal_ratio": 0.3472034997583743,
+      "contended_ratio": 0.3864805416588561
+    },
+    {
+      "layer": 1,
+      "projection": 0,
+      "enabled": false,
+      "calibration_accepts": 1,
+      "peak_limit": 10.3761739,
+      "residual_limit": 0.0160813856,
+      "normal_ratio": 0.3446461290263338,
+      "contended_ratio": 0.3446438659097798
+    },
+    {
+      "layer": 1,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 27.247571,
+      "residual_limit": 0.0333663395,
+      "normal_ratio": 0.34308211551362827,
+      "contended_ratio": 0.3700112846399683
+    },
+    {
+      "layer": 2,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 49,
+      "peak_limit": 17.8626358,
+      "residual_limit": 0.0224088519,
+      "normal_ratio": 0.3593497153979337,
+      "contended_ratio": 0.3647014407220968
+    },
+    {
+      "layer": 2,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 27.4729529,
+      "residual_limit": 0.033444317,
+      "normal_ratio": 0.36171516861823705,
+      "contended_ratio": 0.38557871066814375
+    },
+    {
+      "layer": 3,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 59,
+      "peak_limit": 17.80782,
+      "residual_limit": 0.0205267745,
+      "normal_ratio": 0.34108841290351233,
+      "contended_ratio": 0.34189759100300326
+    },
+    {
+      "layer": 3,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 26.300751,
+      "residual_limit": 0.0322959391,
+      "normal_ratio": 0.3541537296800701,
+      "contended_ratio": 0.3622522996618511
+    },
+    {
+      "layer": 4,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 116,
+      "peak_limit": 15.2673541,
+      "residual_limit": 0.0232584117,
+      "normal_ratio": 0.3470479838589277,
+      "contended_ratio": 0.34881306304283394
+    },
+    {
+      "layer": 4,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 24.4598925,
+      "residual_limit": 0.0293797877,
+      "normal_ratio": 0.34791412844758657,
+      "contended_ratio": 0.3680267083751743
+    },
+    {
+      "layer": 5,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 461,
+      "peak_limit": 19.6465488,
+      "residual_limit": 0.0218362979,
+      "normal_ratio": 0.3455373724294209,
+      "contended_ratio": 0.3498104091492875
+    },
+    {
+      "layer": 5,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 23.0467376,
+      "residual_limit": 0.029007971,
+      "normal_ratio": 0.349419615463285,
+      "contended_ratio": 0.36838791500017143
+    },
+    {
+      "layer": 6,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 577,
+      "peak_limit": 19.729778,
+      "residual_limit": 0.0216704193,
+      "normal_ratio": 0.3551025015610644,
+      "contended_ratio": 0.370400374908725
+    },
+    {
+      "layer": 6,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 21.9968266,
+      "residual_limit": 0.0272432058,
+      "normal_ratio": 0.3545069174752104,
+      "contended_ratio": 0.39084047309047537
+    },
+    {
+      "layer": 7,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 692,
+      "peak_limit": 20.3291063,
+      "residual_limit": 0.0226787057,
+      "normal_ratio": 0.3462693451148498,
+      "contended_ratio": 0.34785374473290737
+    },
+    {
+      "layer": 7,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 22.0476082,
+      "residual_limit": 0.0292529233,
+      "normal_ratio": 0.35004653029164673,
+      "contended_ratio": 0.3603319320750901
+    },
+    {
+      "layer": 8,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 116,
+      "peak_limit": 13.0260934,
+      "residual_limit": 0.0214225504,
+      "normal_ratio": 0.3488211866872835,
+      "contended_ratio": 0.35072033644173606
+    },
+    {
+      "layer": 8,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 22.4353408,
+      "residual_limit": 0.026699888,
+      "normal_ratio": 0.3460307407428445,
+      "contended_ratio": 0.36257005307092005
+    },
+    {
+      "layer": 9,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 510,
+      "peak_limit": 18.9770842,
+      "residual_limit": 0.0239135439,
+      "normal_ratio": 0.3514040156751473,
+      "contended_ratio": 0.3482833206889316
+    },
+    {
+      "layer": 9,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 24.2968585,
+      "residual_limit": 0.029522885,
+      "normal_ratio": 0.3499494986292485,
+      "contended_ratio": 0.3688045456772692
+    },
+    {
+      "layer": 10,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 223,
+      "peak_limit": 17.0743054,
+      "residual_limit": 0.0250668594,
+      "normal_ratio": 0.35195505850380787,
+      "contended_ratio": 0.3639940934167105
+    },
+    {
+      "layer": 10,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 23.9853327,
+      "residual_limit": 0.0296280771,
+      "normal_ratio": 0.35055293927874503,
+      "contended_ratio": 0.3865650278438414
+    },
+    {
+      "layer": 11,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 535,
+      "peak_limit": 19.7510403,
+      "residual_limit": 0.0235772191,
+      "normal_ratio": 0.3484268578916295,
+      "contended_ratio": 0.34268372350124554
+    },
+    {
+      "layer": 11,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 23.9286665,
+      "residual_limit": 0.0286766874,
+      "normal_ratio": 0.35411245575086764,
+      "contended_ratio": 0.3636111532652604
+    },
+    {
+      "layer": 12,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 461,
+      "peak_limit": 21.8295348,
+      "residual_limit": 0.0232237067,
+      "normal_ratio": 0.3475527538497213,
+      "contended_ratio": 0.34640917210455324
+    },
+    {
+      "layer": 12,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 24.1622432,
+      "residual_limit": 0.0286719679,
+      "normal_ratio": 0.356092218500424,
+      "contended_ratio": 0.3617332718413507
+    },
+    {
+      "layer": 13,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 661,
+      "peak_limit": 20.0119369,
+      "residual_limit": 0.0237569532,
+      "normal_ratio": 0.3667874664290211,
+      "contended_ratio": 0.3465242763982718
+    },
+    {
+      "layer": 13,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 23.8393464,
+      "residual_limit": 0.0283988078,
+      "normal_ratio": 0.35959064396778234,
+      "contended_ratio": 0.35746674397234496
+    },
+    {
+      "layer": 14,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 692,
+      "peak_limit": 21.3630866,
+      "residual_limit": 0.0230008221,
+      "normal_ratio": 0.352318130255816,
+      "contended_ratio": 0.3695012978869234
+    },
+    {
+      "layer": 14,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 23.0841953,
+      "residual_limit": 0.0278974736,
+      "normal_ratio": 0.37182770681173183,
+      "contended_ratio": 0.38353679651300204
+    },
+    {
+      "layer": 15,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 577,
+      "peak_limit": 21.4135624,
+      "residual_limit": 0.0237066777,
+      "normal_ratio": 0.3520046727624102,
+      "contended_ratio": 0.34427572467449524
+    },
+    {
+      "layer": 15,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 23.8729374,
+      "residual_limit": 0.0292114045,
+      "normal_ratio": 0.3589211495159917,
+      "contended_ratio": 0.3680128425139511
+    },
+    {
+      "layer": 16,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 653,
+      "peak_limit": 20.4939256,
+      "residual_limit": 0.0246472501,
+      "normal_ratio": 0.35652161020090445,
+      "contended_ratio": 0.3483874025623637
+    },
+    {
+      "layer": 16,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 24.011513,
+      "residual_limit": 0.0295267793,
+      "normal_ratio": 0.3445188569889283,
+      "contended_ratio": 0.3677113682678046
+    },
+    {
+      "layer": 17,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 714,
+      "peak_limit": 19.9211811,
+      "residual_limit": 0.0248948037,
+      "normal_ratio": 0.3655377790463235,
+      "contended_ratio": 0.3481766792788379
+    },
+    {
+      "layer": 17,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 23.4131371,
+      "residual_limit": 0.0287165034,
+      "normal_ratio": 0.3632147424770475,
+      "contended_ratio": 0.36524389021431863
+    },
+    {
+      "layer": 18,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 1037,
+      "peak_limit": 23.3194442,
+      "residual_limit": 0.0260966135,
+      "normal_ratio": 0.3537951365445952,
+      "contended_ratio": 0.36975382694159603
+    },
+    {
+      "layer": 18,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 23.3194442,
+      "residual_limit": 0.0289130557,
+      "normal_ratio": 0.3631084017329048,
+      "contended_ratio": 0.38301398323164415
+    },
+    {
+      "layer": 19,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 22.1717744,
+      "residual_limit": 0.0277022968,
+      "normal_ratio": 0.36826194126954065,
+      "contended_ratio": 0.3433670358472193
+    },
+    {
+      "layer": 19,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 22.1717744,
+      "residual_limit": 0.0277022968,
+      "normal_ratio": 0.36517390319436993,
+      "contended_ratio": 0.3590157361750609
+    },
+    {
+      "layer": 20,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 21.8038056,
+      "residual_limit": 0.0269850938,
+      "normal_ratio": 0.367358845066066,
+      "contended_ratio": 0.349513225988278
+    },
+    {
+      "layer": 20,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 21.8038056,
+      "residual_limit": 0.0269850938,
+      "normal_ratio": 0.37173093851832406,
+      "contended_ratio": 0.36495225575578316
+    },
+    {
+      "layer": 21,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 21.720462,
+      "residual_limit": 0.0266959154,
+      "normal_ratio": 0.3643621265336456,
+      "contended_ratio": 0.3467419361915278
+    },
+    {
+      "layer": 21,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 21.720462,
+      "residual_limit": 0.0266959154,
+      "normal_ratio": 0.36488380862023867,
+      "contended_ratio": 0.3677648064405368
+    },
+    {
+      "layer": 22,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 1030,
+      "peak_limit": 19.4094525,
+      "residual_limit": 0.0238415847,
+      "normal_ratio": 0.37027546444586806,
+      "contended_ratio": 0.370450700678323
+    },
+    {
+      "layer": 22,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 21.0235253,
+      "residual_limit": 0.0270025998,
+      "normal_ratio": 0.37267663966793396,
+      "contended_ratio": 0.38854695767437275
+    },
+    {
+      "layer": 23,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 1009,
+      "peak_limit": 18.166365,
+      "residual_limit": 0.0248234008,
+      "normal_ratio": 0.367432783510208,
+      "contended_ratio": 0.35135977522453915
+    },
+    {
+      "layer": 23,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 20.7595643,
+      "residual_limit": 0.0272858982,
+      "normal_ratio": 0.3707519227571938,
+      "contended_ratio": 0.3718801164271421
+    },
+    {
+      "layer": 24,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 919,
+      "peak_limit": 18.4628931,
+      "residual_limit": 0.0230308756,
+      "normal_ratio": 0.3622468463725867,
+      "contended_ratio": 0.351436380045708
+    },
+    {
+      "layer": 24,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 19.4319474,
+      "residual_limit": 0.0273963696,
+      "normal_ratio": 0.3630204667383198,
+      "contended_ratio": 0.3690970108170579
+    },
+    {
+      "layer": 25,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 780,
+      "peak_limit": 17.5086906,
+      "residual_limit": 0.0228495741,
+      "normal_ratio": 0.36424366217762943,
+      "contended_ratio": 0.34813055101086837
+    },
+    {
+      "layer": 25,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 21.5261059,
+      "residual_limit": 0.0277828945,
+      "normal_ratio": 0.3661353514638587,
+      "contended_ratio": 0.36556671344341995
+    },
+    {
+      "layer": 26,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 461,
+      "peak_limit": 16.2646299,
+      "residual_limit": 0.0255243649,
+      "normal_ratio": 0.3891503776459529,
+      "contended_ratio": 0.37215172552203535
+    },
+    {
+      "layer": 26,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 24.2878314,
+      "residual_limit": 0.030151663,
+      "normal_ratio": 0.37348879906196003,
+      "contended_ratio": 0.38871847931583864
+    },
+    {
+      "layer": 27,
+      "projection": 0,
+      "enabled": true,
+      "calibration_accepts": 461,
+      "peak_limit": 22.0883022,
+      "residual_limit": 0.024942119,
+      "normal_ratio": 0.3686620380794345,
+      "contended_ratio": 0.3515636562971084
+    },
+    {
+      "layer": 27,
+      "projection": 1,
+      "enabled": true,
+      "calibration_accepts": 1152,
+      "peak_limit": 26.8836479,
+      "residual_limit": 0.0324495834,
+      "normal_ratio": 0.37533415375660006,
+      "contended_ratio": 0.3759268278001828
+    }
+  ],
+  "relative_error_budget": 0.03,
+  "inspection_comparison_us": {
+    "single_simd": 3.3585,
+    "ggml_workers": 1.1235,
+    "single_simd_decode_step": 51579.018437499995,
+    "ggml_workers_decode_step": 45888.748281249995
+  }
+}
