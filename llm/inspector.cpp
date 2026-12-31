@@ -65,6 +65,7 @@ struct alignas(64) KernelStats {
 
 struct Layer {
     const ggml_tensor * weights[2]{};
+    std::vector<char> raw_rows[2];
     int id = 0;
     int width = 0;
     LayerPolicy policy[2]{};
@@ -362,12 +363,9 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
     const auto last = (count * (worker + 1)) / workers;
     KernelStats stats;
     const bool repacked = stock_optimized && nm_q4_repack_supported(weights);
-    thread_local std::vector<char> raw;
     const auto row_data = [&](int64_t row) -> const char * {
-        if (!repacked) return packed + row * weights->nb[1];
-        raw.resize(weights->nb[1]);
-        nm_q4_repack_raw_row(weights, row, raw.data());
-        return raw.data();
+        const char * base = repacked ? state.raw_rows[projection].data() : packed;
+        return base + row * weights->nb[1];
     };
     if (state.selected[projection] || probing()) {
         if (stock_optimized && nm_q4_repack_supported(weights)) {
@@ -502,6 +500,13 @@ void append_ffn(ggml_context * ctx, ggml_tensor * input, ggml_tensor * up, ggml_
     }
     state->weights[0] = up;
     state->weights[1] = gate;
+    for (int p = 0; stock_optimized && p < 2; ++p) {
+        const auto * w = state->weights[p];
+        if (!state->raw_rows[p].empty()) continue;
+        state->raw_rows[p].resize(w->nb[1] * w->ne[1]);
+        for (int64_t row = 0; row < w->ne[1]; ++row)
+            nm_q4_repack_raw_row(w, row, state->raw_rows[p].data() + row * w->nb[1]);
+    }
     const int skip = stock_optimized ? 1 : 0;
     up_output = ggml_custom_4d(ctx, GGML_TYPE_F32, up->ne[1], 1, 1, 1, up_args + skip, 3 - skip,
         project<0>, GGML_N_TASKS_MAX, state);
