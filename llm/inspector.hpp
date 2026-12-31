@@ -41,7 +41,7 @@ void require_cpu_features();
 const char * cpu_profile();
 void configure(Mode mode, const std::vector<int> & layers, int threads,
                const std::vector<LayerPolicy> & policy, const std::string & stress = "clean",
-               const std::vector<ScoredPolicy> & scored = {});
+               const std::vector<ScoredPolicy> & scored = {}, bool stock_optimized = false);
 void begin_token(int token);
 void end_token();
 void report();

@@ -64,6 +64,7 @@ struct alignas(64) KernelStats {
 };
 
 struct Layer {
+    const ggml_tensor * weights[2]{};
     int id = 0;
     int width = 0;
     LayerPolicy policy[2]{};
@@ -88,7 +89,12 @@ std::atomic<int> pressure{-1}; // -1 unknown, 0 normal, 1 contended, 2 low memor
 std::atomic<int64_t> last_update{-1};
 std::atomic<bool> stop{false};
 std::thread monitor;
+extern "C" bool nm_q4_repack_supported(const ggml_tensor *);
+extern "C" void nm_q4_repack_gemv(const ggml_tensor *, const void *, float *, int, int);
+extern "C" void nm_q4_repack_raw_row(const ggml_tensor *, int64_t, void *);
+
 Mode mode = Mode::stock;
+bool stock_optimized = false;
 std::string stress_case = "clean";
 int token_index = 0;
 double monitor_window_us = 0;
@@ -343,8 +349,8 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
         state.execution_workers[projection] = workers;
     }
     const auto start = Clock::now();
-    const auto * weights = dst->src[0];
-    const auto * source = static_cast<const float *>(dst->src[1]->data);
+    const auto * weights = stock_optimized ? state.weights[projection] : dst->src[0];
+    const auto * source = static_cast<const float *>(dst->src[stock_optimized ? 0 : 1]->data);
     const auto * x = stress_case == "clean" ? source : state.shadow.data();
     auto * out = static_cast<float *>(dst->data);
     const auto * packed = static_cast<const char *>(weights->data);
@@ -355,16 +361,28 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
     const auto first = (count * worker) / workers;
     const auto last = (count * (worker + 1)) / workers;
     KernelStats stats;
+    const bool repacked = stock_optimized && nm_q4_repack_supported(weights);
+    thread_local std::vector<char> raw;
+    const auto row_data = [&](int64_t row) -> const char * {
+        if (!repacked) return packed + row * weights->nb[1];
+        raw.resize(weights->nb[1]);
+        nm_q4_repack_raw_row(weights, row, raw.data());
+        return raw.data();
+    };
     if (state.selected[projection] || probing()) {
-        for (auto row = first; row < last; ++row) {
-            dot8(state.width, out + row, 0, packed + row * weights->nb[1], 0, state.packed.data(), 0, 1);
+        if (stock_optimized && nm_q4_repack_supported(weights)) {
+            nm_q4_repack_gemv(weights, state.packed.data(), out, worker, workers);
+        } else {
+            for (auto row = first; row < last; ++row) {
+                dot8(state.width, out + row, 0, packed + row * weights->nb[1], 0, state.packed.data(), 0, 1);
+            }
         }
         stats.a8_us = elapsed(start);
     }
     if (!state.selected[projection] || probing()) {
         const auto float_start = Clock::now();
         for (auto row = first; row < last; ++row) {
-            unpack(packed + row * weights->nb[1], scratch.data(), state.width);
+            unpack(row_data(row), scratch.data(), state.width);
             const float reference = dot32(x, scratch.data(), state.width);
             if (probing()) {
                 const double error = double(reference) - out[row];
@@ -426,11 +444,12 @@ void require_cpu_features() {
 
 void configure(Mode selected, const std::vector<int> & enabled, int threads,
                const std::vector<LayerPolicy> & policies, const std::string & stress,
-               const std::vector<ScoredPolicy> & scored) {
+               const std::vector<ScoredPolicy> & scored, bool enable_stock_optimized) {
     require_cpu_features();
     if (threads < 1 || threads > max_workers)
         throw std::runtime_error("Decode requires 1 to 64 threads");
     mode = selected;
+    stock_optimized = enable_stock_optimized;
     stress_case = stress;
     if (!multi_mode()) {
         for (const auto id : enabled) {
@@ -475,9 +494,18 @@ void append_ffn(ggml_context * ctx, ggml_tensor * input, ggml_tensor * up, ggml_
         prepare_activation, mode == Mode::parallel_probe ? GGML_N_TASKS_MAX : 1, state);
     ggml_tensor * up_args[] = {up, input, prepared};
     ggml_tensor * gate_args[] = {gate, input, prepared};
-    up_output = ggml_custom_4d(ctx, GGML_TYPE_F32, up->ne[1], 1, 1, 1, up_args, 3,
+    if (stock_optimized && !state->weights[0]) {
+        for (const auto * w : {up, gate}) {
+            if (!nm_q4_repack_supported(w)) invalid("stock-optimized weight is not repacked");
+            std::fprintf(stderr, "NeuroMinds stock GEMV: %s\n", ggml_get_name(w));
+        }
+    }
+    state->weights[0] = up;
+    state->weights[1] = gate;
+    const int skip = stock_optimized ? 1 : 0;
+    up_output = ggml_custom_4d(ctx, GGML_TYPE_F32, up->ne[1], 1, 1, 1, up_args + skip, 3 - skip,
         project<0>, GGML_N_TASKS_MAX, state);
-    gate_output = ggml_custom_4d(ctx, GGML_TYPE_F32, gate->ne[1], 1, 1, 1, gate_args, 3,
+    gate_output = ggml_custom_4d(ctx, GGML_TYPE_F32, gate->ne[1], 1, 1, 1, gate_args + skip, 3 - skip,
         project<1>, GGML_N_TASKS_MAX, state);
 }
 

@@ -470,9 +470,15 @@ int main(int argc, char ** argv) {
                 (mode != Mode::multi_forced && mode != Mode::multi_probe && mode != Mode::multi_scored)))
             throw std::runtime_error("--selective-repack requires native-only all-layer multi mode");
         const bool stock_optimized = options["--stock-optimized"] == "1";
-        if (stock_optimized && (selective_repack || !native_only || !all_layers || !ggml_cpu_has_avx2() ||
-                (mode != Mode::multi_forced && mode != Mode::multi_probe && mode != Mode::multi_scored)))
-            throw std::runtime_error("--stock-optimized requires x86 AVX2 native-only all-layer multi mode and no selective repack");
+        const bool stock_optimized_multi_ok = native_only && all_layers && !selective_repack &&
+            (mode == Mode::multi_forced || mode == Mode::multi_probe || mode == Mode::multi_scored);
+        const bool stock_optimized_adaptive_ok = mode == Mode::adaptive && all_layers && !selective_repack;
+        if (stock_optimized && !ggml_cpu_has_avx2())
+            throw std::runtime_error("--stock-optimized requires x86 AVX2");
+        if (stock_optimized && !stock_optimized_multi_ok && !stock_optimized_adaptive_ok)
+            throw std::runtime_error(
+                "--stock-optimized requires x86 AVX2 native-only all-layer multi mode, "
+                "or all-layer adaptive mode, and no selective repack");
         if (selective_repack || stock_optimized) use_extra_bufts = true;
         const bool prune_unused_weights = options["--prune-unused-weights"] == "1";
         if (prune_unused_weights && (!native_only || mode != Mode::multi_scored ||
@@ -486,7 +492,7 @@ int main(int argc, char ** argv) {
         const auto scored = read_scored(options["--scored-policy"], layers);
         if (mode == Mode::scored && scored.empty())
             throw std::runtime_error("Scored mode requires a scored policy");
-        nm_llm::configure(mode, layers, threads, policy, options.at("--stress"), scored);
+        nm_llm::configure(mode, layers, threads, policy, options.at("--stress"), scored, stock_optimized);
         struct MonitorGuard { ~MonitorGuard() { nm_llm::stop_monitor(); } } guard;
         if (mode == Mode::multi_forced || mode == Mode::multi_probe || mode == Mode::multi_scored) {
             namespace multi = nm_llm::multi;
