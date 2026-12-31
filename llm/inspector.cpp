@@ -78,6 +78,8 @@ struct Layer {
     int execution_workers[2]{};
     int hardware = 0;
     double decide_us = 0;
+    Clock::time_point block_start{};
+    double block_wall_us = 0;
     std::array<float, max_width> shadow{};
     std::array<block_q8_K, max_width / QK_K> packed{};
     std::array<PrepareStats, max_workers> prepare{};
@@ -269,6 +271,7 @@ void prepare_activation(ggml_tensor * dst, int worker, int workers, void * userd
         workers = 1;
     }
     auto & state = *static_cast<Layer *>(userdata);
+    if (worker == 0) state.block_start = Clock::now();
     const auto start = Clock::now();
     const auto * input = static_cast<const float *>(dst->src[0]->data);
     auto pack = ggml_get_type_traits_cpu(GGML_TYPE_Q8_K)->from_float;
@@ -393,6 +396,7 @@ void project(ggml_tensor * dst, int worker, int workers, void * userdata) {
     }
     for (auto row = first; row < last; ++row) if (!std::isfinite(out[row])) invalid("nonfinite output");
     state.kernel[projection][worker] = stats;
+    if (projection == 1 && worker == 0) state.block_wall_us = elapsed(state.block_start);
 }
 
 bool compatible(ggml_tensor * weight, ggml_tensor * input) {
@@ -571,11 +575,12 @@ void report() {
                 a8 = std::max(a8, part.a8_us);
                 fp32 = std::max(fp32, part.fp32_us);
             }
-            std::printf("op\t%d\t%d\t%d\t%d\t%d\t%.9g\t%.9g\t%.9g\t%.9g\t%.9g\t%.9g\t%.9g\n",
+            std::printf("op\t%d\t%d\t%d\t%d\t%d\t%.9g\t%.9g\t%.9g\t%.9g\t%.9g\t%.9g\t%.9g\t%.9g\n",
                 token_index, state->id, p, state->selected[p], state->hardware,
                 peak_to_rms(*state, combined), relative_residual(combined),
                 std::sqrt(error) / std::max(std::sqrt(reference), 1e-12),
-                combined.us * .5, state->decide_us * .5, a8, fp32);
+                combined.us * .5, state->decide_us * .5, a8, fp32,
+                p == 1 ? state->block_wall_us : 0.0);
         }
     }
 }

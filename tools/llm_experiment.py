@@ -23,7 +23,7 @@ from llm_assets import BINARY, DEPS, MODELS, ROOT, atomic_json, locked, log, pre
 MODES = ("stock", "a8", "fp32", "activation", "adaptive")
 CONDITIONS = ("idle", "contended", "transition")
 OP_FIELDS = ("token", "layer", "projection", "selected_a8", "hardware", "peak_rms",
-             "a8_residual", "relative_error", "prepare_us", "decision_us", "a8_us", "fp32_us")
+             "a8_residual", "relative_error", "prepare_us", "decision_us", "a8_us", "fp32_us", "block_wall_us")
 MP_FIELDS = ("token", "layer", "projection", "precision", "hardware", "peak_rms", "weight_error",
              "activation_error", "joint_error", "prepare_us", "decision_us", "dispatch_us", "kernel_us",
              "switched", "resident_variant_bytes", "fallback", "predicted_error")
